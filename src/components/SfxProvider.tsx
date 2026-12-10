@@ -1,6 +1,6 @@
+import { bind, setEnabled } from "cuelume";
 import { useEffect, useSyncExternalStore } from "react";
 
-import { bind, setEnabled } from "@/lib/sfx";
 import {
   getTickSoundMutedServerSnapshot,
   getTickSoundMutedSnapshot,
@@ -8,7 +8,7 @@ import {
 } from "@/lib/tick-sound";
 
 /**
- * Wires declarative `data-sfx-*` listeners once and keeps the sfx engine
+ * Wires declarative `data-cuelume-*` listeners once and keeps the cuelume
  * enabled state in sync with the existing tick-sound mute preference.
  */
 export function SfxProvider({ children }: { children: React.ReactNode }) {
@@ -18,9 +18,7 @@ export function SfxProvider({ children }: { children: React.ReactNode }) {
     getTickSoundMutedServerSnapshot
   );
 
-  useEffect(() => {
-    bind();
-  }, []);
+  useEffect(() => bind(), []);
 
   useEffect(() => {
     setEnabled(!muted);

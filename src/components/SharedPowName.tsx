@@ -82,7 +82,7 @@ function HeaderName() {
       <span
         className="vt-pow group relative inline-block overflow-hidden font-medium whitespace-nowrap"
         style={{ color: NAME_COLORS.header }}
-        data-sfx-hover="sparkle"
+        data-cuelume-hover="success"
       >
         <LetterScrollName />
       </span>
@@ -95,9 +95,8 @@ function BackLinkName({ color }: { color?: string }) {
     <Link
       to="/"
       className="inline-block rounded-sm"
-      data-sfx-hover="tick"
-      data-sfx-press
-      data-sfx-release
+      data-cuelume-hover="select"
+      data-cuelume-tap
     >
       <PowNameLabel color={color ?? NAME_COLORS.backLink} />
     </Link>

@@ -47,9 +47,8 @@ export function MotionLink({
   const mergedClassName = cn(accent && interactiveLink(), className);
 
   const sfxAttrs = {
-    "data-sfx-hover": "tick",
-    "data-sfx-press": true,
-    "data-sfx-release": true,
+    "data-cuelume-hover": "select",
+    "data-cuelume-tap": true,
   } as const;
 
   const motionProps = {
