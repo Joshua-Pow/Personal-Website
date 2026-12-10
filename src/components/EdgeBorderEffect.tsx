@@ -32,9 +32,9 @@ const CONFIG = {
   maxBorderRadius: 16,
   edgeThresholdPx: 40,
   pullDistancePx: 120,
-  touchFramePx: 12,
-  touchMinBandPx: 40,
-  touchRadius: 28,
+  touchFramePx: 6,
+  touchBandPx: 44,
+  touchCornerPx: 30,
   flickVelocity: 0.4,
   activationDelayMs: 180,
 } as const;
@@ -125,20 +125,61 @@ function getCoarsePointerServer() {
   return false;
 }
 
-function measureTouchFrame(width: number, height: number) {
-  const sideScale = 1 - (2 * CONFIG.touchFramePx) / width;
+const SQUIRCLE_STEPS = 10;
 
-  const bandScale = 1 - (CONFIG.touchFramePx + CONFIG.touchMinBandPx) / height;
+function squircleCorner(
+  cx: number,
+  cy: number,
+  radius: number,
+  signX: number,
+  signY: number,
+  reverse: boolean
+) {
+  const points: string[] = [];
 
-  const minScale = Math.min(sideScale, bandScale);
-  const verticalLoss = height * (1 - minScale);
+  for (let i = 0; i <= SQUIRCLE_STEPS; i += 1) {
+    const step = reverse ? SQUIRCLE_STEPS - i : i;
+    const angle = (step / SQUIRCLE_STEPS) * (Math.PI / 2);
+    const x = cx + signX * radius * Math.sqrt(Math.cos(angle));
+    const y = cy + signY * radius * Math.sqrt(Math.sin(angle));
+    points.push(`${x.toFixed(2)} ${y.toFixed(2)}`);
+  }
+
+  return points.join("L");
+}
+
+function measureTouchBezel(width: number, height: number) {
+  const frame = CONFIG.touchFramePx;
+  const left = frame;
+  const top = frame;
+  const right = width - frame;
+  const bottom = height - CONFIG.touchBandPx;
+
+  const radius = Math.min(
+    CONFIG.touchCornerPx,
+    (right - left) / 2,
+    (bottom - top) / 2
+  );
+
+  const hole = [
+    squircleCorner(left + radius, top + radius, radius, -1, -1, false),
+    squircleCorner(right - radius, top + radius, radius, 1, -1, true),
+    squircleCorner(right - radius, bottom - radius, radius, 1, 1, false),
+    squircleCorner(left + radius, bottom - radius, radius, -1, 1, true),
+  ].join("L");
+
+  const reach = (frame + radius) / Math.min(right - left, bottom - top);
 
   return {
-    minScale,
-    originY: CONFIG.touchFramePx / verticalLoss,
-    bandPx: verticalLoss - CONFIG.touchFramePx,
+    width,
+    height,
+    path: `M0 0H${width}V${height}H0ZM${hole}Z`,
+    originY: (top + bottom) / 2,
+    startScale: 1 + 2.2 * reach,
   };
 }
+
+type TouchBezel = ReturnType<typeof measureTouchBezel>;
 
 function isScrolledToEnd(element: HTMLElement) {
   return element.scrollTop + element.clientHeight >= element.scrollHeight - 2;
@@ -159,7 +200,8 @@ export const EdgeBorderEffect = ({
     getCoarsePointerServer
   );
 
-  const touchFrameRef = useRef({ minScale: 1, originY: 0, bandPx: 0 });
+  const [touchBezel, setTouchBezel] = useState<TouchBezel | null>(null);
+  const touchBezelRef = useRef<TouchBezel | null>(null);
   const scrollerRef = useRef<HTMLDivElement>(null);
 
   const borderWidth = useTransform(intensity, (v) =>
@@ -175,30 +217,25 @@ export const EdgeBorderEffect = ({
     touchModeRef.current ? "100%" : `${v * 100}%`
   );
 
-  const touchScale = useTransform(intensity, (v) =>
-    touchModeRef.current ? 1 - v * (1 - touchFrameRef.current.minScale) : 1
+  const touchLift = useTransform(intensity, (v) =>
+    touchModeRef.current ? -v * CONFIG.touchBandPx : 0
   );
 
-  const touchOrigin = useTransform(
-    intensity,
-    () => `50% ${touchFrameRef.current.originY * 100}%`
+  const bezelScale = useTransform(intensity, (v) => {
+    const startScale = touchBezelRef.current?.startScale ?? 1;
+
+    return startScale + (1 - startScale) * Math.min(1, v);
+  });
+
+  const borderRadius = useTransform(intensity, (v) =>
+    touchModeRef.current ? 0 : v * CONFIG.maxBorderRadius
   );
 
-  const borderRadius = useTransform(intensity, (v) => {
-    if (!touchModeRef.current) {
-      return v * CONFIG.maxBorderRadius;
-    }
-
-    return v > 0.001 ? CONFIG.touchRadius : 0;
-  });
-
-  const textHeight = useTransform(intensity, (v) => {
-    if (!touchModeRef.current) {
-      return `${v * CONFIG.maxBorderWidth}px`;
-    }
-
-    return `${v * touchFrameRef.current.bandPx}px`;
-  });
+  const textHeight = useTransform(intensity, (v) =>
+    touchModeRef.current
+      ? `${CONFIG.touchBandPx}px`
+      : `${v * CONFIG.maxBorderWidth}px`
+  );
 
   const textOpacity = useTransform(intensity, (v) =>
     Math.max(0, (v - 0.5) * 2)
@@ -373,10 +410,18 @@ export const EdgeBorderEffect = ({
     }
 
     animationRef.current?.stop();
-    touchFrameRef.current = measureTouchFrame(
-      window.innerWidth,
-      window.innerHeight
-    );
+
+    const { current } = touchBezelRef;
+
+    if (
+      current?.width !== window.innerWidth ||
+      current.height !== window.innerHeight
+    ) {
+      const next = measureTouchBezel(window.innerWidth, window.innerHeight);
+      touchBezelRef.current = next;
+      setTouchBezel(next);
+    }
+
     pullRef.current = {
       anchorY: touch.clientY,
       lastY: touch.clientY,
@@ -565,14 +610,13 @@ export const EdgeBorderEffect = ({
           <motion.div
             className={cn(
               "relative isolate overflow-hidden",
-              blurActive && "shadow-2xl"
+              blurActive && !touchMode && "shadow-2xl"
             )}
             style={{
               width: cardSize,
               height: cardSize,
               borderRadius,
-              scale: touchScale,
-              transformOrigin: touchOrigin,
+              y: touchLift,
             }}
           >
             <motion.div
@@ -615,6 +659,25 @@ export const EdgeBorderEffect = ({
             ) : null}
           </motion.div>
         </motion.div>
+
+        {touchMode && blurActive && touchBezel ? (
+          <motion.svg
+            aria-hidden
+            className="pointer-events-none absolute inset-0 z-[25] h-full w-full"
+            viewBox={`0 0 ${touchBezel.width} ${touchBezel.height}`}
+            preserveAspectRatio="none"
+            style={{
+              scale: bezelScale,
+              transformOrigin: `50% ${touchBezel.originY}px`,
+            }}
+          >
+            <path
+              d={touchBezel.path}
+              fillRule="evenodd"
+              fill="var(--page-edge-color)"
+            />
+          </motion.svg>
+        ) : null}
       </div>
     </EdgeIntensityContext.Provider>
   );
