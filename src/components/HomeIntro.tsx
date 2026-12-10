@@ -19,7 +19,7 @@ const navSfxProps = {
 export function HomeIntro() {
   return (
     <RevealStagger className="space-y-4 text-left leading-relaxed tracking-tighter">
-      <p className="text-pretty" data-dbg="hi">
+      <p className="text-pretty">
         Hi, I&apos;m <span className="font-medium">Joshua Pow</span>.
       </p>
 
