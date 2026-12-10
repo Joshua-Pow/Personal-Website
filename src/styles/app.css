@@ -11,6 +11,7 @@
 @theme {
   --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
   --font-instrument: "Instrument Serif", serif;
+  --ease-ui: cubic-bezier(0.165, 0.84, 0.44, 1);
 
   --color-background: oklch(98.5% 0.012 62);
   --color-foreground: oklch(22% 0.02 50);
@@ -36,7 +37,6 @@
   --page-edge-color: #202124;
   --page-noise-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   --page-noise-opacity: 0.24;
-  --preview-panel-height: 164px;
 
   --surface-card-from: oklch(100% 0 0);
   --surface-card-via: oklch(100% 0.002 70);
@@ -44,8 +44,8 @@
   --surface-inset-from: oklch(98% 0.01 65);
   --surface-inset-via: oklch(97% 0.014 60);
   --surface-inset-to: oklch(96% 0.02 55);
-  --popover-bg: oklch(100% 0 0 / 96%);
-  --popover-border: oklch(60% 0.23 36 / 18%);
+  --popover-bg: oklch(100% 0 0);
+  --popover-border: oklch(22% 0.02 50 / 10%);
   --code-bg: oklch(22% 0.02 50 / 5%);
   --code-fg: var(--color-on-surface);
   --selection-bg: color-mix(
@@ -161,21 +161,4 @@ code {
     animation-duration: 0s !important;
     animation-delay: 0s !important;
   }
-
-  .preview-shimmer {
-    animation: none !important;
-  }
-}
-
-@keyframes preview-shimmer {
-  from {
-    transform: translateX(-100%);
-  }
-  to {
-    transform: translateX(100%);
-  }
-}
-
-.preview-shimmer {
-  animation: preview-shimmer 1.4s ease-in-out infinite;
 }
