@@ -1,3 +1,4 @@
+import { play } from "cuelume";
 import { motion, useReducedMotion } from "motion/react";
 import React, {
   useEffect,
@@ -6,8 +7,6 @@ import React, {
   useRef,
 } from "react";
 
-import { playRecipe, RECIPES } from "@/lib/sfx";
-import type { SoundRecipe } from "@/lib/sfx";
 import {
   getTickSoundMutedServerSnapshot,
   getTickSoundMutedSnapshot,
@@ -48,11 +47,6 @@ const digitSpring = {
 
 const ROLLOVER_MS = 560;
 
-const FLIP_CLICK: SoundRecipe = {
-  ...RECIPES.toggle,
-  masterGain: RECIPES.toggle.masterGain * 1.55,
-};
-
 interface DigitFlip {
   key: string;
   unit: (typeof FLIP_UNITS)[number];
@@ -70,7 +64,7 @@ function cascadeDelayMs(index: number, count: number) {
 }
 
 function playFlipClick() {
-  playRecipe(FLIP_CLICK);
+  play("toggle");
 }
 
 function collectDigitFlips(prev: TimeElapsed, next: TimeElapsed) {
