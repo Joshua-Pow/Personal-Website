@@ -16,7 +16,8 @@ import {
   useState,
 } from "react";
 
-import { easeIn, easeOut, durations } from "@/lib/motion";
+import { easeOut, durations } from "@/lib/motion";
+import { cn } from "@/lib/utils/cn";
 
 interface EdgeBorderEffectProps {
   children: React.ReactNode;
@@ -202,12 +203,11 @@ export const EdgeBorderEffect = ({
         return;
       }
 
-      const previous = currentIntensityRef.current;
       currentIntensityRef.current = target;
       animationRef.current?.stop();
       animationRef.current = animate(intensity, target, {
         duration: durations.ui,
-        ease: target < previous ? easeIn : easeOut,
+        ease: easeOut,
       });
     },
     [intensity]
@@ -478,7 +478,10 @@ export const EdgeBorderEffect = ({
           style={{ padding: borderWidth }}
         >
           <motion.div
-            className="relative isolate overflow-hidden shadow-2xl"
+            className={cn(
+              "relative isolate overflow-hidden",
+              blurActive && "shadow-2xl"
+            )}
             style={{
               width: cardSize,
               height: cardSize,

@@ -138,8 +138,50 @@ export default function Globe({ visitorData }: GlobeProps) {
     canvas.addEventListener("pointermove", onPointerMove);
     canvas.addEventListener("pointerleave", onPointerLeave);
 
+    let isInView = false;
+    let isIdle = false;
+
+    const syncRendering = () => {
+      globe.toggle(
+        isIdle && isInView && document.visibilityState === "visible"
+      );
+    };
+
+    const markIdle = () => {
+      isIdle = true;
+      syncRendering();
+    };
+
+    const supportsIdleCallback = "requestIdleCallback" in window;
+
+    const idleCallback = supportsIdleCallback
+      ? window.requestIdleCallback(markIdle, { timeout: 1500 })
+      : null;
+
+    const idleTimeout = supportsIdleCallback ? null : setTimeout(markIdle, 600);
+
+    const observer = new IntersectionObserver(([entry]) => {
+      isInView = entry?.isIntersecting ?? false;
+      syncRendering();
+    });
+
+    globe.toggle(false);
+    observer.observe(canvas);
+    document.addEventListener("visibilitychange", syncRendering);
+
     return () => {
       isDestroyed = true;
+
+      if (idleCallback !== null) {
+        window.cancelIdleCallback(idleCallback);
+      }
+
+      if (idleTimeout !== null) {
+        clearTimeout(idleTimeout);
+      }
+
+      observer.disconnect();
+      document.removeEventListener("visibilitychange", syncRendering);
       canvas.removeEventListener("pointerdown", onPointerDown);
       canvas.removeEventListener("pointerup", onPointerUp);
       canvas.removeEventListener("pointercancel", onPointerUp);
@@ -159,6 +201,7 @@ export default function Globe({ visitorData }: GlobeProps) {
           width: "300px",
           height: "300px",
           cursor: "grab",
+          touchAction: "pan-y",
         }}
       />
     </div>

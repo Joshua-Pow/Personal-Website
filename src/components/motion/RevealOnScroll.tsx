@@ -1,5 +1,5 @@
 import { motion, useInView, useReducedMotion } from "motion/react";
-import { useRef, useState } from "react";
+import { useRef } from "react";
 
 import { usePageEnterReady } from "@/components/motion/PageEnterProvider";
 import { getVariantTransition, variants } from "@/lib/motion";
@@ -31,7 +31,6 @@ export function RevealOnScroll({
   const transition = getVariantTransition(variant, delay, reducedMotion);
 
   const shouldReveal = reducedMotion || (isInView && pageReady);
-  const [promoting, setPromoting] = useState(false);
 
   return (
     <Component
@@ -40,17 +39,6 @@ export function RevealOnScroll({
       animate={shouldReveal ? v.animate : v.initial}
       transition={transition}
       className={className}
-      onAnimationStart={() => {
-        if (!reducedMotion && shouldReveal) {
-          setPromoting(true);
-        }
-      }}
-      onAnimationComplete={() => {
-        setPromoting(false);
-      }}
-      style={{
-        willChange: promoting ? "opacity, transform" : "auto",
-      }}
     >
       {children}
     </Component>

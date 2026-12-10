@@ -202,8 +202,10 @@ export function Footer() {
                 data-sfx-hover="tick"
                 data-sfx-press
                 data-sfx-release
-                onMouseEnter={() => {
-                  handleLinkEnter(link);
+                onPointerEnter={(event) => {
+                  if (event.pointerType === "mouse") {
+                    handleLinkEnter(link);
+                  }
                 }}
                 onMouseLeave={(event) => {
                   event.currentTarget.blur();
