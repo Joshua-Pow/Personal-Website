@@ -120,8 +120,12 @@ code {
 
 /* Shared elements: name + mute morph across page navigations */
 @supports (view-transition-name: none) {
+  :root {
+    view-transition-name: none;
+  }
+
   ::view-transition {
-    background-color: var(--page-bg);
+    pointer-events: none;
   }
 
   .vt-pow {
@@ -146,14 +150,6 @@ code {
     width: auto;
     height: auto;
     object-fit: none;
-  }
-
-  /* Keep root static — only shared chrome morphs */
-  ::view-transition-group(root),
-  ::view-transition-old(root),
-  ::view-transition-new(root) {
-    animation: none;
-    background-color: var(--page-bg);
   }
 }
 
