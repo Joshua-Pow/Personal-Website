@@ -44,7 +44,7 @@ function PreviewCaption({
         loading="lazy"
         decoding="async"
       />
-      <div className="flex min-w-0 flex-col">
+      <div className="flex min-h-9 min-w-0 flex-col justify-center">
         <Popover.Title className="truncate text-sm font-medium text-on-surface">
           {title}
         </Popover.Title>
