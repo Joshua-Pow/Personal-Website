@@ -1,5 +1,5 @@
 import { Popover } from "@base-ui/react/popover";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { motion } from "motion/react";
 import { useState } from "react";
 
 import { isBareEmbedPreview } from "@/components/link-preview/layouts";
@@ -9,7 +9,6 @@ import {
   previewPopupClassName,
   previewPositionerClassName,
 } from "@/components/link-preview/shared";
-import { PopoverSurface } from "@/components/motion/PopoverSurface";
 import { durations } from "@/lib/motion";
 
 interface LinkPreviewPopoverProps {
@@ -28,7 +27,6 @@ export function LinkPreviewPopover({
   rel = "noopener noreferrer",
 }: LinkPreviewPopoverProps) {
   const [open, setOpen] = useState(false);
-  const reducedMotion = useReducedMotion() === true;
 
   return (
     <Popover.Root
@@ -60,29 +58,24 @@ export function LinkPreviewPopover({
       >
         {children}
       </Popover.Trigger>
-      <AnimatePresence>
-        {open && (
-          <Popover.Portal keepMounted>
-            <Popover.Positioner
-              sideOffset={8}
-              align="start"
-              collisionPadding={16}
-              className={previewPositionerClassName}
-            >
-              <Popover.Popup
-                className={
-                  isBareEmbedPreview(href)
-                    ? bareEmbedPopupClassName
-                    : previewPopupClassName
-                }
-                render={<PopoverSurface reducedMotion={reducedMotion} />}
-              >
-                <LinkPreviewPanel href={href} />
-              </Popover.Popup>
-            </Popover.Positioner>
-          </Popover.Portal>
-        )}
-      </AnimatePresence>
+      <Popover.Portal>
+        <Popover.Positioner
+          sideOffset={8}
+          align="start"
+          collisionPadding={16}
+          className={previewPositionerClassName}
+        >
+          <Popover.Popup
+            className={
+              isBareEmbedPreview(href)
+                ? bareEmbedPopupClassName
+                : previewPopupClassName
+            }
+          >
+            <LinkPreviewPanel href={href} />
+          </Popover.Popup>
+        </Popover.Positioner>
+      </Popover.Portal>
     </Popover.Root>
   );
 }

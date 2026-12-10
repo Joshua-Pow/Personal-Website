@@ -38,16 +38,6 @@ export const nameLetterStagger = 0.04;
 
 const ENTER_BLUR = "blur(4px)" as const;
 
-export const popupHidden = {
-  opacity: 0,
-  scale: 0.96,
-} as const;
-
-export const popupVisible = {
-  opacity: 1,
-  scale: 1,
-} as const;
-
 interface MotionVariant {
   initial: TargetAndTransition;
   animate: TargetAndTransition;

@@ -145,7 +145,7 @@ function IframeMedia({
         src={href}
         title={`Preview of ${title}`}
         className={cn(
-          "pointer-events-none absolute top-0 left-0 origin-top-left border-0 transition-opacity duration-200 ease-out motion-reduce:transition-none",
+          "pointer-events-none absolute top-0 left-0 origin-top-left border-0 transition-opacity duration-200 ease-ui motion-reduce:transition-none",
           loaded ? "opacity-100" : "opacity-0"
         )}
         style={{

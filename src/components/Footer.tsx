@@ -12,7 +12,6 @@ import {
 } from "@/components/link-preview/shared";
 import { interactiveMuted } from "@/lib/interactive";
 import { durations } from "@/lib/motion";
-import { cn } from "@/lib/utils/cn";
 
 interface FooterLink {
   href: string;
@@ -27,14 +26,6 @@ const links: FooterLink[] = [
 
 const footerPopover = Popover.createHandle<FooterLink>();
 
-const footerPopupClassName = cn(
-  previewPopupClassName,
-  "transition-[opacity,scale] duration-150 ease-out",
-  "data-starting-style:scale-96 data-starting-style:opacity-0",
-  "data-ending-style:scale-96 data-ending-style:opacity-0 data-ending-style:duration-100",
-  "motion-reduce:transition-none"
-);
-
 export function Footer() {
   const queryClient = useQueryClient();
   const rowRef = useRef<HTMLDivElement>(null);
@@ -46,7 +37,7 @@ export function Footer() {
   };
 
   return (
-    <footer className="mt-8 mb-24 flex w-full items-center justify-center">
+    <footer className="mt-6.5 mb-22.5 flex w-full items-center justify-center">
       <div ref={rowRef} className="flex items-center gap-2">
         {links.map((link) => (
           <Popover.Trigger
@@ -65,7 +56,7 @@ export function Footer() {
                 rel="noopener noreferrer"
                 whileTap={{ scale: 0.98 }}
                 transition={{ duration: durations.fast }}
-                className={interactiveMuted("rounded-sm px-2 py-1")}
+                className={interactiveMuted("rounded-sm px-2 py-2.5")}
                 data-cuelume-tap
                 onPointerEnter={() => {
                   prefetchLink(link.href);
@@ -106,7 +97,7 @@ export function Footer() {
               collisionPadding={16}
               className={previewPositionerClassName}
             >
-              <Popover.Popup className={footerPopupClassName}>
+              <Popover.Popup className={previewPopupClassName}>
                 {payload !== undefined && (
                   <Popover.Viewport className={previewViewportClassName}>
                     <LinkPreviewPanel href={payload.href} />
