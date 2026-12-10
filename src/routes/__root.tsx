@@ -6,6 +6,7 @@ import {
   createRootRouteWithContext,
 } from "@tanstack/react-router";
 
+import { DebugPanel } from "@/components/DebugPanel";
 import { DefaultCatchBoundary } from "@/components/DefaultCatchBoundary";
 import { EdgeBorderEffect } from "@/components/EdgeBorderEffect";
 import { Footer } from "@/components/Footer";
@@ -53,6 +54,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
             </EdgeBorderEffect>
           </SfxProvider>
         </MotionProvider>
+        <DebugPanel />
         <Scripts />
       </body>
     </html>
