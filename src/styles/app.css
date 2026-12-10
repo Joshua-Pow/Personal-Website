@@ -64,6 +64,13 @@ html {
   background-image: var(--page-bg-gradient);
   background-attachment: fixed;
   -webkit-tap-highlight-color: transparent;
+  caret-color: transparent;
+}
+
+input,
+textarea,
+[contenteditable] {
+  caret-color: auto;
 }
 
 button,
