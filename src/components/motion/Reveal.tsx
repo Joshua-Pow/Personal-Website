@@ -1,6 +1,7 @@
 import { motion, useReducedMotion } from "motion/react";
 
 import { usePageEnterReady } from "@/components/motion/PageEnterProvider";
+import { useAnimatingLayer } from "@/components/motion/use-animating-layer";
 import { getTransition, getVariantTransition, variants } from "@/lib/motion";
 import type { VariantName } from "@/lib/motion";
 
@@ -30,6 +31,7 @@ export function Reveal({
   "data-vt": dataVt,
 }: RevealProps) {
   const reducedMotion = useReducedMotion() === true;
+  const animatingLayer = useAnimatingLayer();
   const pageReady = usePageEnterReady();
   const ready = skipGate || pageReady;
   const Component = motion[as];
@@ -47,6 +49,7 @@ export function Reveal({
       transition={transition}
       className={className}
       data-vt={dataVt}
+      {...animatingLayer}
     >
       {children}
     </Component>

@@ -3,6 +3,7 @@ import { isValidElement } from "react";
 import type { ReactElement, ReactNode } from "react";
 
 import { usePageEnterReady } from "@/components/motion/PageEnterProvider";
+import { useAnimatingLayer } from "@/components/motion/use-animating-layer";
 import {
   durations,
   fadeUp,
@@ -46,12 +47,14 @@ function StaggerItem({
   ready: boolean;
 }) {
   const transition = getTransition(durations.reveal, false, delay);
+  const animatingLayer = useAnimatingLayer();
 
   return (
     <motion.div
       initial={fadeUp.initial}
       animate={ready ? fadeUp.animate : fadeUp.initial}
       transition={transition}
+      {...animatingLayer}
     >
       {child}
     </motion.div>
