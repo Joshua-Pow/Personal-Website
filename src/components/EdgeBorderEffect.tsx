@@ -32,8 +32,8 @@ const CONFIG = {
   maxBorderRadius: 16,
   edgeThresholdPx: 40,
   pullDistancePx: 120,
-  touchMinScale: 0.86,
-  touchOriginY: 0.3,
+  touchFramePx: 12,
+  touchMinBandPx: 40,
   touchRadius: 28,
   flickVelocity: 0.4,
   activationDelayMs: 180,
@@ -125,6 +125,21 @@ function getCoarsePointerServer() {
   return false;
 }
 
+function measureTouchFrame(width: number, height: number) {
+  const sideScale = 1 - (2 * CONFIG.touchFramePx) / width;
+
+  const bandScale = 1 - (CONFIG.touchFramePx + CONFIG.touchMinBandPx) / height;
+
+  const minScale = Math.min(sideScale, bandScale);
+  const verticalLoss = height * (1 - minScale);
+
+  return {
+    minScale,
+    originY: CONFIG.touchFramePx / verticalLoss,
+    bandPx: verticalLoss - CONFIG.touchFramePx,
+  };
+}
+
 function isScrolledToEnd(element: HTMLElement) {
   return element.scrollTop + element.clientHeight >= element.scrollHeight - 2;
 }
@@ -144,7 +159,7 @@ export const EdgeBorderEffect = ({
     getCoarsePointerServer
   );
 
-  const viewportHeightRef = useRef(0);
+  const touchFrameRef = useRef({ minScale: 1, originY: 0, bandPx: 0 });
   const scrollerRef = useRef<HTMLDivElement>(null);
 
   const borderWidth = useTransform(intensity, (v) =>
@@ -161,7 +176,12 @@ export const EdgeBorderEffect = ({
   );
 
   const touchScale = useTransform(intensity, (v) =>
-    touchModeRef.current ? 1 - v * (1 - CONFIG.touchMinScale) : 1
+    touchModeRef.current ? 1 - v * (1 - touchFrameRef.current.minScale) : 1
+  );
+
+  const touchOrigin = useTransform(
+    intensity,
+    () => `50% ${touchFrameRef.current.originY * 100}%`
   );
 
   const borderRadius = useTransform(intensity, (v) => {
@@ -177,9 +197,7 @@ export const EdgeBorderEffect = ({
       return `${v * CONFIG.maxBorderWidth}px`;
     }
 
-    const scaleLoss = v * (1 - CONFIG.touchMinScale);
-
-    return `${viewportHeightRef.current * scaleLoss * (1 - CONFIG.touchOriginY)}px`;
+    return `${v * touchFrameRef.current.bandPx}px`;
   });
 
   const textOpacity = useTransform(intensity, (v) =>
@@ -355,7 +373,10 @@ export const EdgeBorderEffect = ({
     }
 
     animationRef.current?.stop();
-    viewportHeightRef.current = window.innerHeight;
+    touchFrameRef.current = measureTouchFrame(
+      window.innerWidth,
+      window.innerHeight
+    );
     pullRef.current = {
       anchorY: touch.clientY,
       lastY: touch.clientY,
@@ -551,7 +572,7 @@ export const EdgeBorderEffect = ({
               height: cardSize,
               borderRadius,
               scale: touchScale,
-              transformOrigin: `50% ${CONFIG.touchOriginY * 100}%`,
+              transformOrigin: touchOrigin,
             }}
           >
             <motion.div
