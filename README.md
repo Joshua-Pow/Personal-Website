@@ -8,7 +8,7 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000).
 
-- `npm run lint` — Ultracite check + TypeScript
+- `npm run lint` — Ultracite check (type-aware, via tsrs) + `tsrs --noEmit` type check
 - `npm run fix` — Ultracite auto-fix
 - `npm run build` — production build
 - `npm run deploy` — sync adage images and deploy with Wrangler
