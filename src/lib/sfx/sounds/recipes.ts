@@ -431,8 +431,8 @@ export function isSoundName(value: unknown): value is SoundName {
 }
 
 /** All available sound names, derived from the recipe palette. */
-// SAFETY: RECIPES is a const object whose keys are exactly SoundName.
-export const sounds = Object.keys(RECIPES) as readonly SoundName[];
+export const sounds: readonly SoundName[] =
+  Object.keys(RECIPES).filter(isSoundName);
 
 export const SOUND_BLURBS: Record<SoundName, string> = {
   chime: "Soft two-note ascending bell — default hover",
@@ -452,11 +452,11 @@ export const SOUND_BLURBS: Record<SoundName, string> = {
 };
 
 /** Deep-clone a recipe for safe editing (e.g. in the /sfx lab). */
-export function cloneRecipe(recipe: SoundRecipe): SoundRecipe {
+export function cloneRecipe(recipe: SoundRecipe) {
   return structuredClone(recipe);
 }
 
-export function createBlankRecipe(): SoundRecipe {
+export function createBlankRecipe() {
   return {
     masterGain: 0.45,
     layers: [

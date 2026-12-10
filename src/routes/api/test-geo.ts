@@ -10,6 +10,7 @@ export const Route = createFileRoute("/api/test-geo")({
     handlers: {
       GET: ({ request }) => {
         const cf = getRequestCf(request);
+
         const geo = {
           city: cf?.city,
           country: cf?.country,
@@ -21,18 +22,20 @@ export const Route = createFileRoute("/api/test-geo")({
 
         const formattedLocation = formatLocation(geo);
         const countryName = geo.country;
+
         const regionName =
           geo.country && geo.countryRegion
             ? getRegionName(geo.country, geo.countryRegion)
             : null;
 
         let subdivisionDetails = null;
+
         if (geo.country && geo.countryRegion) {
           try {
             const code = `${geo.country}-${geo.countryRegion}`;
             subdivisionDetails = iso3166.subdivision(code);
           } catch {
-            // Ignore lookup errors for this debug endpoint.
+            subdivisionDetails = null;
           }
         }
 
@@ -42,7 +45,7 @@ export const Route = createFileRoute("/api/test-geo")({
           regionName,
           subdivisionDetails,
           formattedLocation,
-          example: `${geo.city || "City"}, ${regionName || "Region"} ${geo.flag || "🏳️"}`,
+          example: `${geo.city ?? "City"}, ${regionName ?? "Region"} ${geo.flag ?? "🏳️"}`,
           message: "This endpoint is for testing geolocation only",
         });
       },

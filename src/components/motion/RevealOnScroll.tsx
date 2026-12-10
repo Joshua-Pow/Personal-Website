@@ -23,18 +23,14 @@ export function RevealOnScroll({
 }: RevealOnScrollProps) {
   const ref = useRef(null);
   const isInView = useInView(ref, { once: true, amount: 0.15 });
-  const reducedMotion = useReducedMotion();
+  const reducedMotion = useReducedMotion() === true;
   const pageReady = usePageEnterReady();
   const Component = motion[as];
   const v = variants[variant];
-  const transition = getVariantTransition(
-    variant,
-    delay,
-    reducedMotion ?? false
-  );
-  // Wait for page-enter (post view-transition) so first-viewport cards don't
-  // animate during the shared-element morph.
-  const shouldReveal = Boolean(reducedMotion || (isInView && pageReady));
+
+  const transition = getVariantTransition(variant, delay, reducedMotion);
+
+  const shouldReveal = reducedMotion || (isInView && pageReady);
   const [promoting, setPromoting] = useState(false);
 
   return (
@@ -49,7 +45,9 @@ export function RevealOnScroll({
           setPromoting(true);
         }
       }}
-      onAnimationComplete={() => setPromoting(false)}
+      onAnimationComplete={() => {
+        setPromoting(false);
+      }}
       style={{
         willChange: promoting ? "opacity, transform" : "auto",
       }}

@@ -2,14 +2,15 @@ import { getSpotifyEmbedConfig } from "./embed-url";
 
 export type PreviewLayout = "default" | "spotify";
 
-export function getPreviewLayout(href: string): PreviewLayout {
+export function getPreviewLayout(href: string) {
   if (getSpotifyEmbedConfig(href)) {
     return "spotify";
   }
+
   return "default";
 }
 
-export function isBareEmbedPreview(href: string): boolean {
+export function isBareEmbedPreview(href: string) {
   return getPreviewLayout(href) === "spotify";
 }
 

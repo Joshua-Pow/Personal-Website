@@ -1,12 +1,5 @@
 #!/usr/bin/env node
 
-/**
- * Upload all adage hero images from adages-images/web/ to R2.
- * Invoked during deploy so Cloudflare Builds uploads with wrangler auth.
- *
- * Add new images as adages-images/web/<slug>.webp, then deploy.
- */
-
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";

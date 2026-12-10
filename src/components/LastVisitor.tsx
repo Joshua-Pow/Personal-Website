@@ -13,6 +13,7 @@ export default function LastVisitor() {
     queryKey: visitorLocationQueryKey,
     queryFn: fetchVisitorLocation,
   });
+
   const previousVisitorData = data ? selectPreviousVisitor(data) : undefined;
 
   if (isLoading || !previousVisitorData) {

@@ -21,7 +21,6 @@ export function AdageCard({ adage, index }: AdageCardProps) {
       className="flex flex-col gap-6"
     >
       <div className="relative flex min-h-[420px] flex-col items-center justify-center overflow-hidden rounded-2xl px-10 py-14">
-        {/* Plain img avoids Cloudflare IMAGES binding transform fees */}
         <img
           src={adage.imageUrl}
           alt=""

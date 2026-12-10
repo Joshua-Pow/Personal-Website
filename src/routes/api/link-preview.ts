@@ -18,6 +18,7 @@ export const Route = createFileRoute("/api/link-preview")({
 
         try {
           const preview = await fetchLinkPreview(url);
+
           return Response.json(preview, {
             headers: {
               "Cache-Control":

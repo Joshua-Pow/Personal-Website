@@ -6,17 +6,19 @@ export const PREVIEW_USER_AGENT =
 
 const FETCH_TIMEOUT_MS = 8000;
 
-export function isLinkedInHost(hostname: string): boolean {
+export function isLinkedInHost(hostname: string) {
   const normalized = hostname.toLowerCase().replace(/^www\./u, "");
+
   return normalized === "linkedin.com" || normalized.endsWith(".linkedin.com");
 }
 
-export function isXHost(hostname: string): boolean {
+export function isXHost(hostname: string) {
   const normalized = hostname.toLowerCase().replace(/^www\./u, "");
+
   return normalized === "x.com" || normalized === "twitter.com";
 }
 
-function formatVanity(vanity: string): string {
+function formatVanity(vanity: string) {
   return vanity
     .split(/[-_]/u)
     .filter(Boolean)
@@ -24,8 +26,9 @@ function formatVanity(vanity: string): string {
     .join(" ");
 }
 
-function isUselessPreviewTitle(title: string): boolean {
+function isUselessPreviewTitle(title: string) {
   const normalized = title.toLowerCase();
+
   return (
     normalized.includes("sign in") ||
     normalized.includes("join linkedin") ||
@@ -34,11 +37,12 @@ function isUselessPreviewTitle(title: string): boolean {
   );
 }
 
-async function fetchPreviewHtml(
-  url: URL
-): Promise<{ html: string; headers: Headers } | null> {
+async function fetchPreviewHtml(url: URL) {
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+
+  const timeout = setTimeout(() => {
+    controller.abort();
+  }, FETCH_TIMEOUT_MS);
 
   try {
     const response = await fetch(url.href, {
@@ -55,6 +59,7 @@ async function fetchPreviewHtml(
     }
 
     const htmlText = await response.text();
+
     return {
       html: htmlText.slice(0, 100_000),
       headers: response.headers,
@@ -66,8 +71,8 @@ async function fetchPreviewHtml(
   }
 }
 
-function buildLinkedInPreview(url: URL): LinkPreviewData {
-  const vanity = url.pathname.match(/\/in\/(?<vanity>[^/]+)/iu)?.groups?.vanity;
+function buildLinkedInPreview(url: URL) {
+  const vanity = /\/in\/(?<vanity>[^/]+)/iu.exec(url.pathname)?.groups?.vanity;
   const title = vanity ? formatVanity(vanity) : "LinkedIn Profile";
 
   return {
@@ -77,18 +82,18 @@ function buildLinkedInPreview(url: URL): LinkPreviewData {
     siteName: "LinkedIn",
     favicon: "https://www.google.com/s2/favicons?domain=linkedin.com&sz=32",
     embeddable: false,
-  };
+  } satisfies LinkPreviewData;
 }
 
-async function tryParseFetchedPreview(
-  url: URL
-): Promise<LinkPreviewData | null> {
+async function tryParseFetchedPreview(url: URL) {
   const result = await fetchPreviewHtml(url);
+
   if (!result) {
     return null;
   }
 
   const preview = parseLinkPreview(result.html, url, result.headers);
+
   if (isUselessPreviewTitle(preview.title)) {
     return null;
   }
@@ -96,22 +101,21 @@ async function tryParseFetchedPreview(
   return preview;
 }
 
-export async function fetchHostAwarePreview(
-  url: URL
-): Promise<LinkPreviewData | null> {
+export async function fetchHostAwarePreview(url: URL) {
   if (isXHost(url.hostname)) {
-    return tryParseFetchedPreview(url);
+    return await tryParseFetchedPreview(url);
   }
 
   if (isLinkedInHost(url.hostname)) {
     const preview = await tryParseFetchedPreview(url);
+
     return preview ?? buildLinkedInPreview(url);
   }
 
   return null;
 }
 
-export async function fetchGenericPreview(url: URL): Promise<LinkPreviewData> {
+export async function fetchGenericPreview(url: URL) {
   const result = await fetchPreviewHtml(url);
 
   if (!result) {

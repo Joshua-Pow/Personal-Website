@@ -37,6 +37,7 @@ function formatLastPlayedTime(timestamp: string | undefined) {
 
   const date = new Date(timestamp);
   const timeZone = "America/New_York";
+
   const formatted = date.toLocaleString(undefined, {
     month: "short",
     day: "numeric",
@@ -45,6 +46,7 @@ function formatLastPlayedTime(timestamp: string | undefined) {
     timeZone,
     hour12: true,
   });
+
   const tzString = date
     .toLocaleString(undefined, {
       timeZone,
@@ -52,11 +54,12 @@ function formatLastPlayedTime(timestamp: string | undefined) {
     })
     .split(" ")
     .pop();
+
   return `${formatted} ${tzString}`;
 }
 
 function NowPlayingDot() {
-  const reducedMotion = useReducedMotion();
+  const reducedMotion = useReducedMotion() === true;
 
   if (reducedMotion) {
     return <span className="inline-flex size-2 rounded-full bg-green-500" />;
@@ -78,7 +81,7 @@ function SpotifyContent({
   currentlyPlaying: CurrentlyPlayingResponse | null;
   lastPlayed: RecentlyPlayedResponse["items"][0] | null;
 }) {
-  const reducedMotion = useReducedMotion();
+  const reducedMotion = useReducedMotion() === true;
   const fromPlayer = currentlyPlaying?.item ?? null;
   const playable = fromPlayer ?? lastPlayed?.track ?? null;
   const item = playable ? toDisplayItem(playable) : null;
@@ -89,18 +92,20 @@ function SpotifyContent({
 
   const itemKey = `${item.kind}-${item.name}-${item.subtitle}`;
   const enterTransition = getTransition(durations.ui, reducedMotion ?? false);
+
   const exitTransition = getExitTransition(
     durations.ui,
     reducedMotion ?? false
   );
+
   const isPlaying = Boolean(currentlyPlaying?.is_playing && fromPlayer);
 
   let status: string;
+
   if (isPlaying) {
     status = "Now Playing";
   } else if (fromPlayer) {
-    // Paused episode/track still comes from currently-playing — don't use
-    // lastPlayed's music timestamp while showing an audiobook chapter.
+    // WARNING: paused items come from currently-playing; lastPlayed's timestamp would mislabel them.
     status = "Paused";
   } else if (lastPlayed?.played_at) {
     status = `Last played on ${formatLastPlayedTime(lastPlayed.played_at)}`;
@@ -163,7 +168,7 @@ function SpotifyContent({
 }
 
 function PulseBlock({ className }: { className?: string }) {
-  const reducedMotion = useReducedMotion();
+  const reducedMotion = useReducedMotion() === true;
 
   if (reducedMotion) {
     return <div className={className} />;
@@ -208,6 +213,7 @@ export default function SpotifyWidget() {
   if (isLoading) {
     return <SpotifyWidgetSkeleton />;
   }
+
   if (!data) {
     return null;
   }

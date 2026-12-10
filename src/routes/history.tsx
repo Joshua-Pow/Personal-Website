@@ -5,11 +5,6 @@ import { SubpageLayout } from "@/components/SubpageLayout";
 import { WorkExperience } from "@/components/WorkExperience";
 import { buildPageHead } from "@/lib/seo";
 
-export const Route = createFileRoute("/history")({
-  head: () => buildPageHead({ title: "Work History", path: "/history" }),
-  component: HistoryPage,
-});
-
 function HistoryPage() {
   return (
     <SubpageLayout
@@ -233,3 +228,8 @@ function HistoryPage() {
     </SubpageLayout>
   );
 }
+
+export const Route = createFileRoute("/history")({
+  head: () => buildPageHead({ title: "Work History", path: "/history" }),
+  component: HistoryPage,
+});

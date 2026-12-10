@@ -28,12 +28,14 @@ function radiusStyleFor(
       borderTopRightRadius: borderRadius,
     };
   }
+
   if (position === "bottom") {
     return {
       borderBottomLeftRadius: borderRadius,
       borderBottomRightRadius: borderRadius,
     };
   }
+
   return { borderRadius };
 }
 
@@ -41,9 +43,11 @@ function positionClassName(position: BlurPosition) {
   if (position === "top") {
     return "top-0";
   }
+
   if (position === "bottom") {
     return "bottom-0";
   }
+
   return "inset-y-0";
 }
 
@@ -61,7 +65,9 @@ function directionalMask(
   if (position === "both") {
     return bothMask();
   }
+
   const direction = position === "bottom" ? "to bottom" : "to top";
+
   return `linear-gradient(${direction}, rgba(0,0,0,0) ${start}, rgba(0,0,0,1) ${mid}, rgba(0,0,0,1) ${end}, rgba(0,0,0,0) ${fade})`;
 }
 
@@ -73,7 +79,9 @@ function lastLayerMask(position: BlurPosition) {
   if (position === "both") {
     return bothMask();
   }
+
   const direction = position === "bottom" ? "to bottom" : "to top";
+
   return `linear-gradient(${direction}, rgba(0,0,0,0) 87.5%, rgba(0,0,0,1) 100%)`;
 }
 
@@ -81,6 +89,7 @@ function layerMask(position: BlurPosition, blurIndex: number) {
   const startPercent = blurIndex * 12.5;
   const midPercent = (blurIndex + 1) * 12.5;
   const endPercent = (blurIndex + 2) * 12.5;
+
   return directionalMask(
     position,
     `${startPercent}%`,
@@ -90,18 +99,14 @@ function layerMask(position: BlurPosition, blurIndex: number) {
   );
 }
 
-function blurLayerStyle(
-  zIndex: number,
-  blurPx: number,
-  maskImage: string
-): CSSProperties {
+function blurLayerStyle(zIndex: number, blurPx: number, maskImage: string) {
   return {
     zIndex,
     backdropFilter: `blur(${blurPx}px)`,
     WebkitBackdropFilter: `blur(${blurPx}px)`,
     maskImage,
     WebkitMaskImage: maskImage,
-  };
+  } satisfies CSSProperties;
 }
 
 export function ProgressiveBlur({

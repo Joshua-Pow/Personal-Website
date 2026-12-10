@@ -10,7 +10,6 @@ import {
 } from "@/lib/tick-sound";
 import { cn } from "@/lib/utils/cn";
 
-/** Lucide speaker body — shared by volume / volume-x. */
 const SPEAKER_PATH =
   "M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z";
 
@@ -19,7 +18,8 @@ const SPEAKER_PATH =
  * (unmuted) and an X slash (muted), inspired by animate-ui / lucide-animated.
  */
 export function TickSoundToggle() {
-  const reducedMotion = useReducedMotion();
+  const reducedMotion = useReducedMotion() === true;
+
   const muted = useSyncExternalStore(
     subscribeTickSoundMuted,
     getTickSoundMutedSnapshot,

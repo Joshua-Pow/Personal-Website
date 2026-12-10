@@ -15,8 +15,9 @@ export interface VisitorLocationResponse {
 
 export const visitorLocationQueryKey = ["visitor-location"] as const;
 
-export async function fetchVisitorLocation(): Promise<VisitorLocationResponse> {
+export async function fetchVisitorLocation() {
   const visitorId = getOrCreateVisitorId();
+
   const response = await fetch("/api/visitor-location", {
     method: "POST",
     headers: {
@@ -29,23 +30,19 @@ export async function fetchVisitorLocation(): Promise<VisitorLocationResponse> {
     throw new Error(`HTTP error! status: ${response.status}`);
   }
 
-  return response.json();
+  const data: VisitorLocationResponse = await response.json();
+
+  return data;
 }
 
-export function selectPreviousVisitor(
-  data: VisitorLocationResponse
-): VisitorData | undefined {
-  if (
-    data.previousLocation &&
-    data.previousLatitude &&
-    data.previousLongitude
-  ) {
-    return {
-      location: data.previousLocation,
-      latitude: data.previousLatitude,
-      longitude: data.previousLongitude,
-    };
-  }
+export function selectPreviousVisitor(data: VisitorLocationResponse) {
+  const { previousLocation, previousLatitude, previousLongitude } = data;
 
-  return undefined;
+  return previousLocation && previousLatitude && previousLongitude
+    ? {
+        location: previousLocation,
+        latitude: previousLatitude,
+        longitude: previousLongitude,
+      }
+    : undefined;
 }

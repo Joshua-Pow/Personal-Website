@@ -16,7 +16,7 @@ const popupClassName =
 
 export function WordPopover({ term, definition }: WordPopoverProps) {
   const [open, setOpen] = useState(false);
-  const reducedMotion = useReducedMotion();
+  const reducedMotion = useReducedMotion() === true;
 
   return (
     <Popover.Root
@@ -25,6 +25,7 @@ export function WordPopover({ term, definition }: WordPopoverProps) {
         if (next && !open) {
           play("bloom");
         }
+
         setOpen(next);
       }}
     >

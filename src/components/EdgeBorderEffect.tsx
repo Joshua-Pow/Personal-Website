@@ -30,7 +30,6 @@ const CONFIG = {
   maxBorderRadius: 16,
   edgeThresholdPx: 40,
   minSwipeDistance: 60,
-  /** Dwell near the edge before the border effect activates — skips quick fly-offs. */
   activationDelayMs: 180,
 } as const;
 
@@ -52,9 +51,11 @@ const EdgeIntensityContext = createContext<EdgeIntensityContextValue | null>(
 
 export function useEdgeIntensity() {
   const ctx = useContext(EdgeIntensityContext);
+
   if (!ctx) {
     throw new Error("useEdgeIntensity must be used within EdgeBorderEffect");
   }
+
   return ctx;
 }
 
@@ -65,7 +66,7 @@ function calculateDesktopIntensity(
   screenHeight: number,
   thresholdPx: number,
   maxBorderWidth: number
-): number {
+) {
   const distances = {
     left: mouseX,
     right: screenWidth - mouseX,
@@ -85,27 +86,27 @@ function calculateDesktopIntensity(
   }
 
   const effectiveRange = thresholdPx - maxBorderWidth;
+
   return Math.min(1, (thresholdPx - minDistance) / effectiveRange);
 }
 
-function detectEdge(
-  x: number,
-  y: number,
-  width: number,
-  height: number
-): "left" | "right" | "top" | "bottom" | null {
+function detectEdge(x: number, y: number, width: number, height: number) {
   if (x < CONFIG.edgeThresholdPx) {
     return "left";
   }
+
   if (x > width - CONFIG.edgeThresholdPx) {
     return "right";
   }
+
   if (y < CONFIG.edgeThresholdPx) {
     return "top";
   }
+
   if (y > height - CONFIG.edgeThresholdPx) {
     return "bottom";
   }
+
   return null;
 }
 
@@ -115,46 +116,55 @@ export const EdgeBorderEffect = ({
 }: EdgeBorderEffectProps) => {
   const intensity = useMotionValue(0);
   const rootFontSizeRef = useRef(16);
+
   const borderWidth = useTransform(
     intensity,
     (v) => `${v * CONFIG.maxBorderWidth}px`
   );
+
   const cardScale = useTransform(
     intensity,
     (v) => CONFIG.maxScale - v * (CONFIG.maxScale - CONFIG.minScale)
   );
+
   const cardSize = useTransform(cardScale, (v) => `${v * 100}%`);
+
   const borderRadius = useTransform(
     intensity,
     (v) => v * CONFIG.maxBorderRadius
   );
+
   const textOpacity = useTransform(intensity, (v) =>
     Math.max(0, (v - 0.5) * 2)
   );
+
   const backgroundOpacity = intensity;
   const glowOpacity = intensity;
 
   const rafIdRef = useRef<number | null>(null);
   const currentIntensityRef = useRef(0);
   const animationRef = useRef<ReturnType<typeof animate> | null>(null);
+
   const activationTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(
     null
   );
+
   const isEdgeArmedRef = useRef(false);
   const pendingIntensityRef = useRef(0);
 
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
+
   const touchStartEdgeRef = useRef<"left" | "right" | "top" | "bottom" | null>(
     null
   );
+
   const isMobileActiveRef = useRef(false);
   const [isMobileActive, setIsMobileActive] = useState(false);
-  /** Keep ProgressiveBlur unmounted at rest — 8× backdrop-filter is costly on mobile. */
+  // WARNING: keep ProgressiveBlur unmounted at rest; 8 backdrop-filters are costly on mobile.
   const [blurActive, setBlurActive] = useState(false);
 
   useMotionValueEvent(intensity, "change", (value) => {
-    // Update after the Motion render batch to avoid setState during another
-    // component's render/commit cycle.
+    // WARNING: setting state synchronously here updates during another component's render.
     queueMicrotask(() => {
       setBlurActive(value > 0.01);
     });
@@ -191,6 +201,7 @@ export const EdgeBorderEffect = ({
       if (target === currentIntensityRef.current) {
         return;
       }
+
       const previous = currentIntensityRef.current;
       currentIntensityRef.current = target;
       animationRef.current?.stop();
@@ -211,12 +222,13 @@ export const EdgeBorderEffect = ({
 
   const handleMouseMove = useCallback(
     (e: MouseEvent) => {
-      if (rafIdRef.current) {
+      if (rafIdRef.current !== null) {
         cancelAnimationFrame(rafIdRef.current);
       }
 
       rafIdRef.current = requestAnimationFrame(() => {
         const thresholdPx = 3 * rootFontSizeRef.current;
+
         const nextIntensity = calculateDesktopIntensity(
           e.clientX,
           e.clientY,
@@ -226,29 +238,25 @@ export const EdgeBorderEffect = ({
           CONFIG.maxBorderWidth
         );
 
-        // Leaving the edge zone — collapse immediately and require a fresh dwell.
         if (nextIntensity <= 0) {
           disarmEdge();
+
           return;
         }
 
         pendingIntensityRef.current = nextIntensity;
 
-        // Already dwelling / active — track the cursor intensity live.
         if (isEdgeArmedRef.current) {
           setIntensity(nextIntensity);
+
           return;
         }
 
-        // First contact with the edge — wait before activating so quick
-        // mouse exits off-screen don't flash the border effect.
-        if (activationTimeoutRef.current === null) {
-          activationTimeoutRef.current = setTimeout(() => {
-            activationTimeoutRef.current = null;
-            isEdgeArmedRef.current = true;
-            setIntensity(pendingIntensityRef.current);
-          }, CONFIG.activationDelayMs);
-        }
+        activationTimeoutRef.current ??= setTimeout(() => {
+          activationTimeoutRef.current = null;
+          isEdgeArmedRef.current = true;
+          setIntensity(pendingIntensityRef.current);
+        }, CONFIG.activationDelayMs);
       });
     },
     [disarmEdge, setIntensity]
@@ -259,10 +267,12 @@ export const EdgeBorderEffect = ({
   }, [disarmEdge]);
 
   const handleTouchStart = useCallback((e: TouchEvent) => {
-    const [touch] = e.touches;
+    const touch = e.touches.item(0);
+
     if (!touch) {
       return;
     }
+
     const edge = detectEdge(
       touch.clientX,
       touch.clientY,
@@ -282,31 +292,38 @@ export const EdgeBorderEffect = ({
         return;
       }
 
-      const [touch] = e.touches;
+      const touch = e.touches.item(0);
+
       if (!touch) {
         return;
       }
+
       const start = touchStartRef.current;
       const edge = touchStartEdgeRef.current;
 
       let distance = 0;
+
       switch (edge) {
         case "left": {
           distance = touch.clientX - start.x;
           break;
         }
+
         case "right": {
           distance = start.x - touch.clientX;
           break;
         }
+
         case "top": {
           distance = touch.clientY - start.y;
           break;
         }
+
         case "bottom": {
           distance = start.y - touch.clientY;
           break;
         }
+
         default: {
           return;
         }
@@ -384,9 +401,11 @@ export const EdgeBorderEffect = ({
     const removeDesktopListeners = () => {
       window.removeEventListener("mousemove", handleMouseMove);
       document.removeEventListener("mouseleave", handleMouseLeave);
-      if (rafIdRef.current) {
+
+      if (rafIdRef.current !== null) {
         cancelAnimationFrame(rafIdRef.current);
       }
+
       clearActivationTimeout();
     };
 
@@ -400,6 +419,7 @@ export const EdgeBorderEffect = ({
     }
 
     attachDesktopListeners();
+
     return removeDesktopListeners;
   }, [
     clearActivationTimeout,
@@ -492,7 +512,7 @@ export const EdgeBorderEffect = ({
               {children}
             </div>
 
-            {blurSlot && blurActive ? (
+            {blurSlot !== undefined && blurActive ? (
               <motion.div
                 className="pointer-events-none absolute inset-0 z-[25] overflow-hidden"
                 style={{ borderRadius }}

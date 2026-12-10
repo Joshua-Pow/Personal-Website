@@ -5,11 +5,6 @@ import { SubpageLayout } from "@/components/SubpageLayout";
 import { getAdages } from "@/lib/adages";
 import { buildPageHead } from "@/lib/seo";
 
-export const Route = createFileRoute("/adages")({
-  head: () => buildPageHead({ title: "Adages", path: "/adages" }),
-  component: AdagesPage,
-});
-
 function AdagesPage() {
   const adages = getAdages();
 
@@ -27,3 +22,8 @@ function AdagesPage() {
     </SubpageLayout>
   );
 }
+
+export const Route = createFileRoute("/adages")({
+  head: () => buildPageHead({ title: "Adages", path: "/adages" }),
+  component: AdagesPage,
+});

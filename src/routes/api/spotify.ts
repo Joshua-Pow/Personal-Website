@@ -8,6 +8,7 @@ export const Route = createFileRoute("/api/spotify")({
       GET: async () => {
         try {
           const data = await getSpotifyData();
+
           return Response.json(data, {
             headers: {
               "Cache-Control":
@@ -17,7 +18,9 @@ export const Route = createFileRoute("/api/spotify")({
         } catch (error) {
           const message =
             error instanceof Error ? error.message : String(error);
+
           console.error("Spotify API error:", message);
+
           return Response.json(
             { error: "Failed to fetch Spotify data", detail: message },
             {

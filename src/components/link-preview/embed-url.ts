@@ -8,10 +8,11 @@ export interface EmbedConfig {
   allow?: string;
 }
 
-export function getSpotifyEmbedConfig(href: string): EmbedConfig | null {
-  const match = href.match(
-    /open\.spotify\.com\/(?<kind>track|album|playlist|artist|episode)\/(?<id>[a-zA-Z0-9]+)/u
-  );
+export function getSpotifyEmbedConfig(href: string) {
+  const match =
+    /open\.spotify\.com\/(?<kind>track|album|playlist|artist|episode)\/(?<id>[a-zA-Z0-9]+)/u.exec(
+      href
+    );
 
   if (!match?.groups) {
     return null;
@@ -29,17 +30,14 @@ export function getSpotifyEmbedConfig(href: string): EmbedConfig | null {
   };
 }
 
-export function isSpotifyUrl(href: string): boolean {
+export function isSpotifyUrl(href: string) {
   return getSpotifyEmbedConfig(href) !== null;
 }
 
-export function getPreviewEmbedConfig(href: string): EmbedConfig | null {
+export function getPreviewEmbedConfig(href: string) {
   return getSpotifyEmbedConfig(href);
 }
 
-export function shouldShowIframePreview(
-  href: string,
-  embeddable: boolean
-): boolean {
+export function shouldShowIframePreview(href: string, embeddable: boolean) {
   return getPreviewEmbedConfig(href) !== null || embeddable;
 }

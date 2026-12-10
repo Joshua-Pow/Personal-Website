@@ -19,6 +19,7 @@ export default function Globe({ visitorData }: GlobeProps) {
 
   useEffect(() => {
     const canvas = canvasRef.current;
+
     if (!canvas) {
       return;
     }
@@ -36,6 +37,7 @@ export default function Globe({ visitorData }: GlobeProps) {
       if (isDestroyed) {
         return;
       }
+
       width = 300;
       height = 300;
       canvas.width = width * 2;
@@ -90,6 +92,7 @@ export default function Globe({ visitorData }: GlobeProps) {
       if (isDestroyed) {
         return;
       }
+
       pointerInteracting.current =
         e.clientX - pointerInteractionMovement.current;
       canvas.style.cursor = "grabbing";
@@ -100,10 +103,13 @@ export default function Globe({ visitorData }: GlobeProps) {
       if (isDestroyed) {
         return;
       }
+
       pointerInteracting.current = null;
+
       if (canvas.hasPointerCapture(e.pointerId)) {
         canvas.releasePointerCapture(e.pointerId);
       }
+
       canvas.style.cursor = "grab";
     };
 
@@ -111,6 +117,7 @@ export default function Globe({ visitorData }: GlobeProps) {
       if (isDestroyed || pointerInteracting.current === null) {
         return;
       }
+
       const delta = e.clientX - pointerInteracting.current;
       pointerInteractionMovement.current = delta;
       r.set(delta / 100);
@@ -120,6 +127,7 @@ export default function Globe({ visitorData }: GlobeProps) {
       if (isDestroyed) {
         return;
       }
+
       pointerInteracting.current = null;
       canvas.style.cursor = "grab";
     };

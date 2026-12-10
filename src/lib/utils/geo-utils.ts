@@ -7,7 +7,7 @@ import iso3166 from "iso-3166-2";
  * @param regionCode Region code (e.g., "ON")
  * @returns The full region name or the original code if not found
  */
-export function getRegionName(countryCode: string, regionCode: string): string {
+export function getRegionName(countryCode: string, regionCode: string) {
   try {
     const iso3166Code = `${countryCode}-${regionCode}`;
     const subdivision = iso3166.subdivision(iso3166Code);

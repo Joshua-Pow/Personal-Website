@@ -1,8 +1,5 @@
 #!/usr/bin/env node
-/**
- * Generates src/lib/adages-manifest.ts from src/content/adages/*.mdx
- * so adage content is bundled at build time (no runtime fs or MDX eval on Cloudflare).
- */
+
 import fs from "node:fs";
 import path from "node:path";
 
@@ -37,11 +34,13 @@ function parseFrontmatter(data, fileName) {
 
   for (const field of REQUIRED) {
     const value = toTrimmedString(data[field], field, fileName);
+
     if (!value) {
       throw new Error(
         `Missing required frontmatter field "${field}" in ${fileName}`
       );
     }
+
     parsed[field] = value;
   }
 
@@ -89,4 +88,5 @@ export const adages: AdageManifestEntry[] = ${JSON.stringify(entries, null, 2)};
 `;
 
 fs.writeFileSync(outFile, source);
+
 console.log(`Generated adages manifest with ${files.length} file(s).`);

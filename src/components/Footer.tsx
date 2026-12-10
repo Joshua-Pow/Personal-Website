@@ -34,13 +34,17 @@ function getPreviewAlign(link: FooterLink | null) {
   if (!link) {
     return "center";
   }
+
   const index = links.findIndex((item) => item.href === link.href);
+
   if (index <= 0) {
     return "start";
   }
+
   if (index >= links.length - 1) {
     return "end";
   }
+
   return "center";
 }
 
@@ -61,6 +65,7 @@ export function Footer() {
     const markPointerOpen = () => {
       openedByPointerRef.current = true;
     };
+
     const markKeyboardOpen = (event: KeyboardEvent) => {
       if (event.key === "Tab") {
         openedByPointerRef.current = false;
@@ -69,6 +74,7 @@ export function Footer() {
 
     window.addEventListener("pointerdown", markPointerOpen, true);
     window.addEventListener("keydown", markKeyboardOpen, true);
+
     return () => {
       window.removeEventListener("pointerdown", markPointerOpen, true);
       window.removeEventListener("keydown", markKeyboardOpen, true);
@@ -91,9 +97,11 @@ export function Footer() {
 
   const blurFocusedFooterTrigger = useCallback(() => {
     const active = document.activeElement;
+
     if (!(active instanceof HTMLElement)) {
       return;
     }
+
     if (active.closest("footer")) {
       active.blur();
     }
@@ -111,6 +119,7 @@ export function Footer() {
     if (!activeLink || !openedByPointerRef.current) {
       return;
     }
+
     requestAnimationFrame(() => {
       blurFocusedFooterTrigger();
     });
@@ -121,6 +130,7 @@ export function Footer() {
       if (prefetchedLinksRef.current.has(href)) {
         return;
       }
+
       prefetchedLinksRef.current.add(href);
       void prefetchPreview(queryClient, href);
     },
@@ -136,6 +146,7 @@ export function Footer() {
       if (activeLinkRef.current !== null) {
         clearOpenTimer();
         setActiveLink(link);
+
         return;
       }
 
@@ -191,14 +202,21 @@ export function Footer() {
                 data-sfx-hover="tick"
                 data-sfx-press
                 data-sfx-release
-                onMouseEnter={() => handleLinkEnter(link)}
-                onMouseLeave={(event) => event.currentTarget.blur()}
+                onMouseEnter={() => {
+                  handleLinkEnter(link);
+                }}
+                onMouseLeave={(event) => {
+                  event.currentTarget.blur();
+                }}
                 onFocus={(event) => {
                   prefetchLink(link.href);
+
                   if (openedByPointerRef.current) {
                     event.currentTarget.blur();
+
                     return;
                   }
+
                   event.currentTarget.dataset.kbdFocus = "";
                 }}
                 onBlur={(event) => {
