@@ -168,14 +168,10 @@ function measureTouchBezel(width: number, height: number) {
     squircleCorner(left + radius, bottom - radius, radius, -1, 1, true),
   ].join("L");
 
-  const reach = (frame + radius) / Math.min(right - left, bottom - top);
-
   return {
     width,
     height,
     path: `M0 0H${width}V${height}H0ZM${hole}Z`,
-    originY: (top + bottom) / 2,
-    startScale: 1 + 2.2 * reach,
   };
 }
 
@@ -221,11 +217,34 @@ export const EdgeBorderEffect = ({
     touchModeRef.current ? -v * CONFIG.touchBandPx : 0
   );
 
-  const bezelScale = useTransform(intensity, (v) => {
-    const startScale = touchBezelRef.current?.startScale ?? 1;
+  const bezelGeometry = (v: number) => {
+    const bezel = touchBezelRef.current;
 
-    return startScale + (1 - startScale) * Math.min(1, v);
-  });
+    if (!bezel) {
+      return { x: 0, y: 0, scaleX: 1, scaleY: 1 };
+    }
+
+    const frame = CONFIG.touchFramePx;
+    const inset = v * frame;
+    const scaleX = (bezel.width - 2 * inset) / (bezel.width - 2 * frame);
+
+    const scaleY =
+      (bezel.height - v * CONFIG.touchBandPx - inset) /
+      (bezel.height - CONFIG.touchBandPx - frame);
+
+    return {
+      x: inset - scaleX * frame,
+      y: inset - scaleY * frame,
+      scaleX,
+      scaleY,
+    };
+  };
+
+  const bezelX = useTransform(intensity, (v) => bezelGeometry(v).x);
+  const bezelY = useTransform(intensity, (v) => bezelGeometry(v).y);
+  const bezelScaleX = useTransform(intensity, (v) => bezelGeometry(v).scaleX);
+  const bezelScaleY = useTransform(intensity, (v) => bezelGeometry(v).scaleY);
+  const bezelOpacity = useTransform(intensity, (v) => (v > 0.002 ? 1 : 0));
 
   const borderRadius = useTransform(intensity, (v) =>
     touchModeRef.current ? 0 : v * CONFIG.maxBorderRadius
@@ -238,10 +257,19 @@ export const EdgeBorderEffect = ({
   );
 
   const textOpacity = useTransform(intensity, (v) =>
-    Math.max(0, (v - 0.5) * 2)
+    touchModeRef.current
+      ? Math.min(1, Math.max(0, (v - 0.6) / 0.3))
+      : Math.max(0, (v - 0.5) * 2)
   );
 
-  const backgroundOpacity = intensity;
+  const backgroundOpacity = useTransform(intensity, (v) => {
+    if (!touchModeRef.current) {
+      return v;
+    }
+
+    return v > 0.002 ? 1 : 0;
+  });
+
   const glowOpacity = intensity;
 
   const rafIdRef = useRef<number | null>(null);
@@ -393,6 +421,21 @@ export const EdgeBorderEffect = ({
     [intensity]
   );
 
+  const syncTouchBezel = useCallback(() => {
+    const { current } = touchBezelRef;
+
+    if (
+      current?.width === window.innerWidth &&
+      current.height === window.innerHeight
+    ) {
+      return;
+    }
+
+    const next = measureTouchBezel(window.innerWidth, window.innerHeight);
+    touchBezelRef.current = next;
+    setTouchBezel(next);
+  }, []);
+
   const handleTouchStart = useCallback((e: TouchEvent) => {
     const scroller = scrollerRef.current;
     const touch = e.touches.item(0);
@@ -410,18 +453,6 @@ export const EdgeBorderEffect = ({
     }
 
     animationRef.current?.stop();
-
-    const { current } = touchBezelRef;
-
-    if (
-      current?.width !== window.innerWidth ||
-      current.height !== window.innerHeight
-    ) {
-      const next = measureTouchBezel(window.innerWidth, window.innerHeight);
-      touchBezelRef.current = next;
-      setTouchBezel(next);
-    }
-
     pullRef.current = {
       anchorY: touch.clientY,
       lastY: touch.clientY,
@@ -507,6 +538,8 @@ export const EdgeBorderEffect = ({
     touchModeRef.current = touchMode;
 
     if (touchMode) {
+      const measureFrame = requestAnimationFrame(syncTouchBezel);
+      window.addEventListener("resize", syncTouchBezel);
       window.addEventListener("touchstart", handleTouchStart, {
         passive: true,
       });
@@ -515,6 +548,8 @@ export const EdgeBorderEffect = ({
       window.addEventListener("touchcancel", handleTouchEnd);
 
       return () => {
+        cancelAnimationFrame(measureFrame);
+        window.removeEventListener("resize", syncTouchBezel);
         window.removeEventListener("touchstart", handleTouchStart);
         window.removeEventListener("touchmove", handleTouchMove);
         window.removeEventListener("touchend", handleTouchEnd);
@@ -557,6 +592,7 @@ export const EdgeBorderEffect = ({
     handleTouchStart,
     handleTouchMove,
     handleTouchEnd,
+    syncTouchBezel,
     touchMode,
   ]);
 
@@ -644,7 +680,10 @@ export const EdgeBorderEffect = ({
 
             <div
               ref={scrollerRef}
-              className="relative z-10 h-full overflow-auto text-on-surface"
+              className={cn(
+                "relative z-10 h-full overflow-auto text-on-surface",
+                touchMode && "overscroll-y-none"
+              )}
             >
               {children}
             </div>
@@ -660,15 +699,19 @@ export const EdgeBorderEffect = ({
           </motion.div>
         </motion.div>
 
-        {touchMode && blurActive && touchBezel ? (
+        {touchMode && touchBezel ? (
           <motion.svg
             aria-hidden
             className="pointer-events-none absolute inset-0 z-[25] h-full w-full"
             viewBox={`0 0 ${touchBezel.width} ${touchBezel.height}`}
             preserveAspectRatio="none"
             style={{
-              scale: bezelScale,
-              transformOrigin: `50% ${touchBezel.originY}px`,
+              x: bezelX,
+              y: bezelY,
+              scaleX: bezelScaleX,
+              scaleY: bezelScaleY,
+              opacity: bezelOpacity,
+              transformOrigin: "0 0",
             }}
           >
             <path
