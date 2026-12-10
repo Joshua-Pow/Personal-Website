@@ -14,6 +14,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
 } from "react";
 
 import { easeOut, durations } from "@/lib/motion";
@@ -30,7 +31,11 @@ const CONFIG = {
   minScale: 0.985,
   maxBorderRadius: 16,
   edgeThresholdPx: 40,
-  minSwipeDistance: 60,
+  pullDistancePx: 120,
+  touchMinScale: 0.86,
+  touchOriginY: 0.3,
+  touchRadius: 28,
+  flickVelocity: 0.4,
   activationDelayMs: 180,
 } as const;
 
@@ -91,24 +96,37 @@ function calculateDesktopIntensity(
   return Math.min(1, (thresholdPx - minDistance) / effectiveRange);
 }
 
-function detectEdge(x: number, y: number, width: number, height: number) {
-  if (x < CONFIG.edgeThresholdPx) {
-    return "left";
+function rubberBand(pullPx: number) {
+  const progress = pullPx / CONFIG.pullDistancePx;
+
+  if (progress <= 1) {
+    return progress;
   }
 
-  if (x > width - CONFIG.edgeThresholdPx) {
-    return "right";
-  }
+  return 1 + 0.12 * (1 - 1 / (1 + (progress - 1) * 0.6));
+}
 
-  if (y < CONFIG.edgeThresholdPx) {
-    return "top";
-  }
+const COARSE_POINTER_QUERY = "(pointer: coarse)";
 
-  if (y > height - CONFIG.edgeThresholdPx) {
-    return "bottom";
-  }
+function subscribeCoarsePointer(onChange: () => void) {
+  const query = window.matchMedia(COARSE_POINTER_QUERY);
+  query.addEventListener("change", onChange);
 
-  return null;
+  return () => {
+    query.removeEventListener("change", onChange);
+  };
+}
+
+function getCoarsePointer() {
+  return window.matchMedia(COARSE_POINTER_QUERY).matches;
+}
+
+function getCoarsePointerServer() {
+  return false;
+}
+
+function isScrolledToEnd(element: HTMLElement) {
+  return element.scrollTop + element.clientHeight >= element.scrollHeight - 2;
 }
 
 export const EdgeBorderEffect = ({
@@ -118,9 +136,19 @@ export const EdgeBorderEffect = ({
   const intensity = useMotionValue(0);
   const rootFontSizeRef = useRef(16);
 
-  const borderWidth = useTransform(
-    intensity,
-    (v) => `${v * CONFIG.maxBorderWidth}px`
+  const touchModeRef = useRef(false);
+
+  const touchMode = useSyncExternalStore(
+    subscribeCoarsePointer,
+    getCoarsePointer,
+    getCoarsePointerServer
+  );
+
+  const viewportHeightRef = useRef(0);
+  const scrollerRef = useRef<HTMLDivElement>(null);
+
+  const borderWidth = useTransform(intensity, (v) =>
+    touchModeRef.current ? "0px" : `${v * CONFIG.maxBorderWidth}px`
   );
 
   const cardScale = useTransform(
@@ -128,12 +156,31 @@ export const EdgeBorderEffect = ({
     (v) => CONFIG.maxScale - v * (CONFIG.maxScale - CONFIG.minScale)
   );
 
-  const cardSize = useTransform(cardScale, (v) => `${v * 100}%`);
-
-  const borderRadius = useTransform(
-    intensity,
-    (v) => v * CONFIG.maxBorderRadius
+  const cardSize = useTransform(cardScale, (v) =>
+    touchModeRef.current ? "100%" : `${v * 100}%`
   );
+
+  const touchScale = useTransform(intensity, (v) =>
+    touchModeRef.current ? 1 - v * (1 - CONFIG.touchMinScale) : 1
+  );
+
+  const borderRadius = useTransform(intensity, (v) => {
+    if (!touchModeRef.current) {
+      return v * CONFIG.maxBorderRadius;
+    }
+
+    return v > 0.001 ? CONFIG.touchRadius : 0;
+  });
+
+  const textHeight = useTransform(intensity, (v) => {
+    if (!touchModeRef.current) {
+      return `${v * CONFIG.maxBorderWidth}px`;
+    }
+
+    const scaleLoss = v * (1 - CONFIG.touchMinScale);
+
+    return `${viewportHeightRef.current * scaleLoss * (1 - CONFIG.touchOriginY)}px`;
+  });
 
   const textOpacity = useTransform(intensity, (v) =>
     Math.max(0, (v - 0.5) * 2)
@@ -153,21 +200,24 @@ export const EdgeBorderEffect = ({
   const isEdgeArmedRef = useRef(false);
   const pendingIntensityRef = useRef(0);
 
-  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
-
-  const touchStartEdgeRef = useRef<"left" | "right" | "top" | "bottom" | null>(
-    null
-  );
-
   const isMobileActiveRef = useRef(false);
   const [isMobileActive, setIsMobileActive] = useState(false);
   // WARNING: keep ProgressiveBlur unmounted at rest; 8 backdrop-filters are costly on mobile.
   const [blurActive, setBlurActive] = useState(false);
 
+  const blurActiveRef = useRef(false);
+
   useMotionValueEvent(intensity, "change", (value) => {
+    const nextBlurActive = value > 0.01;
+
+    if (nextBlurActive === blurActiveRef.current) {
+      return;
+    }
+
+    blurActiveRef.current = nextBlurActive;
     // WARNING: setting state synchronously here updates during another component's render.
     queueMicrotask(() => {
-      setBlurActive(value > 0.01);
+      setBlurActive(nextBlurActive);
     });
   });
 
@@ -266,94 +316,107 @@ export const EdgeBorderEffect = ({
     disarmEdge();
   }, [disarmEdge]);
 
+  const pullRef = useRef<{
+    anchorY: number;
+    lastY: number;
+    lastTime: number;
+    velocity: number;
+    crossed: boolean;
+  } | null>(null);
+
+  const settle = useCallback(
+    (target: number, velocity: number) => {
+      currentIntensityRef.current = target;
+      animationRef.current?.stop();
+      animationRef.current = animate(intensity, target, {
+        type: "spring",
+        duration: target > 0 ? 0.5 : 0.3,
+        bounce: target > 0 ? 0.2 : 0,
+        velocity,
+      });
+    },
+    [intensity]
+  );
+
   const handleTouchStart = useCallback((e: TouchEvent) => {
+    const scroller = scrollerRef.current;
     const touch = e.touches.item(0);
 
-    if (!touch) {
+    if (
+      isMobileActiveRef.current ||
+      e.touches.length > 1 ||
+      !touch ||
+      !scroller ||
+      !isScrolledToEnd(scroller)
+    ) {
+      pullRef.current = null;
+
       return;
     }
 
-    const edge = detectEdge(
-      touch.clientX,
-      touch.clientY,
-      window.innerWidth,
-      window.innerHeight
-    );
-
-    if (edge) {
-      touchStartRef.current = { x: touch.clientX, y: touch.clientY };
-      touchStartEdgeRef.current = edge;
-    }
+    animationRef.current?.stop();
+    viewportHeightRef.current = window.innerHeight;
+    pullRef.current = {
+      anchorY: touch.clientY,
+      lastY: touch.clientY,
+      lastTime: e.timeStamp,
+      velocity: 0,
+      crossed: false,
+    };
   }, []);
 
   const handleTouchMove = useCallback(
     (e: TouchEvent) => {
-      if (!touchStartRef.current || !touchStartEdgeRef.current) {
-        return;
-      }
-
+      const pull = pullRef.current;
       const touch = e.touches.item(0);
 
-      if (!touch) {
+      if (!pull || !touch || e.touches.length > 1) {
         return;
       }
 
-      const start = touchStartRef.current;
-      const edge = touchStartEdgeRef.current;
+      const elapsed = Math.max(1, e.timeStamp - pull.lastTime);
+      pull.velocity = (pull.lastY - touch.clientY) / elapsed;
+      pull.lastY = touch.clientY;
+      pull.lastTime = e.timeStamp;
 
-      let distance = 0;
+      const nextIntensity = rubberBand(
+        Math.max(0, pull.anchorY - touch.clientY)
+      );
 
-      switch (edge) {
-        case "left": {
-          distance = touch.clientX - start.x;
-          break;
-        }
+      intensity.set(nextIntensity);
 
-        case "right": {
-          distance = start.x - touch.clientX;
-          break;
-        }
+      const crossed = nextIntensity >= 0.5;
 
-        case "top": {
-          distance = touch.clientY - start.y;
-          break;
-        }
-
-        case "bottom": {
-          distance = start.y - touch.clientY;
-          break;
-        }
-
-        default: {
-          return;
-        }
+      if (crossed && !pull.crossed && "vibrate" in navigator) {
+        navigator.vibrate(8);
       }
 
-      if (distance > 0) {
-        const nextIntensity = Math.min(1, distance / CONFIG.minSwipeDistance);
-        currentIntensityRef.current = nextIntensity;
-        intensity.set(nextIntensity);
-
-        if (nextIntensity > 0.5) {
-          setIsMobileActive(true);
-        }
-      }
+      pull.crossed = crossed;
     },
     [intensity]
   );
 
   const handleTouchEnd = useCallback(() => {
-    touchStartRef.current = null;
-    touchStartEdgeRef.current = null;
+    const pull = pullRef.current;
+    pullRef.current = null;
 
-    if (currentIntensityRef.current > 0.5) {
-      setIntensity(1);
-      setIsMobileActive(true);
-    } else {
-      setIntensity(0);
-      setIsMobileActive(false);
+    if (!pull) {
+      return;
     }
-  }, [setIntensity]);
+
+    const current = intensity.get();
+
+    if (current <= 0) {
+      return;
+    }
+
+    const isFlick = pull.velocity > CONFIG.flickVelocity && current > 0.1;
+    const shouldOpen = current >= 0.5 || isFlick;
+    const intensityVelocity = (pull.velocity * 1000) / CONFIG.pullDistancePx;
+
+    settle(shouldOpen ? 1 : 0, intensityVelocity);
+    setIsMobileActive(shouldOpen);
+  }, [intensity, settle]);
 
   const handleTap = useCallback(
     (e: TouchEvent) => {
@@ -375,9 +438,9 @@ export const EdgeBorderEffect = ({
       return;
     }
 
-    const isTouchDevice = window.matchMedia("(pointer: coarse)").matches;
+    touchModeRef.current = touchMode;
 
-    if (isTouchDevice) {
+    if (touchMode) {
       window.addEventListener("touchstart", handleTouchStart, {
         passive: true,
       });
@@ -428,6 +491,7 @@ export const EdgeBorderEffect = ({
     handleTouchStart,
     handleTouchMove,
     handleTouchEnd,
+    touchMode,
   ]);
 
   useEffect(() => {
@@ -465,7 +529,7 @@ export const EdgeBorderEffect = ({
           className="pointer-events-none absolute inset-x-0 bottom-0 z-[30] flex items-center justify-center px-4"
           style={{
             opacity: textOpacity,
-            height: borderWidth,
+            height: textHeight,
           }}
         >
           <p className="text-center font-instrument text-sm leading-none text-neutral-300">
@@ -486,6 +550,8 @@ export const EdgeBorderEffect = ({
               width: cardSize,
               height: cardSize,
               borderRadius,
+              scale: touchScale,
+              transformOrigin: `50% ${CONFIG.touchOriginY * 100}%`,
             }}
           >
             <motion.div
@@ -511,11 +577,14 @@ export const EdgeBorderEffect = ({
               }}
             />
 
-            <div className="relative z-10 h-full overflow-auto text-on-surface">
+            <div
+              ref={scrollerRef}
+              className="relative z-10 h-full overflow-auto text-on-surface"
+            >
               {children}
             </div>
 
-            {blurSlot !== undefined && blurActive ? (
+            {blurSlot !== undefined && blurActive && !touchMode ? (
               <motion.div
                 className="pointer-events-none absolute inset-0 z-[25] overflow-hidden"
                 style={{ borderRadius }}
