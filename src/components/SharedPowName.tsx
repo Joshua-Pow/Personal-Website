@@ -6,8 +6,8 @@ import { DISPLAY_NAME, NAME_COLORS } from "@/lib/shared-name";
 
 const HOVER_NAME = "joshpow";
 
-const displayLetters = [...DISPLAY_NAME];
-const hoverLetters = [...HOVER_NAME];
+const displayLetters = DISPLAY_NAME.split("");
+const hoverLetters = HOVER_NAME.split("");
 const letterDurationMs = durations.nameLetter * 1000;
 const letterStaggerMs = nameLetterStagger * 1000;
 
@@ -18,12 +18,8 @@ function letterDelays(index: number, count: number) {
   };
 }
 
-function letterStyle(delays: {
-  forward: number;
-  reverse: number;
-}): CSSProperties {
-  // SAFETY: CSS custom properties are valid inline styles; CSSProperties does
-  // not declare `--delay-*` keys in this TypeScript DOM lib.
+function letterStyle(delays: { forward: number; reverse: number }) {
+  // SAFETY: CSSProperties does not declare the `--delay-*` custom properties.
   return {
     transitionDuration: `${letterDurationMs}ms`,
     "--delay-forward": `${delays.forward}ms`,

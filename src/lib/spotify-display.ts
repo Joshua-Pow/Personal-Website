@@ -66,13 +66,12 @@ function isEpisode(item: SpotifyPlayableItem): item is SpotifyEpisode {
   return item.type === "episode" || "show" in item;
 }
 
-export function toDisplayItem(
-  item: SpotifyPlayableItem
-): SpotifyDisplayItem | null {
+export function toDisplayItem(item: SpotifyPlayableItem) {
   if (isEpisode(item)) {
     const [episodeImage] = item.images;
     const [showImage] = item.show.images;
     const image = episodeImage ?? showImage;
+
     if (!image?.url) {
       return null;
     }
@@ -88,6 +87,7 @@ export function toDisplayItem(
   }
 
   const [image] = item.album.images;
+
   if (!image?.url) {
     return null;
   }
@@ -102,10 +102,14 @@ export function toDisplayItem(
   };
 }
 
-export async function fetchSpotifyData(): Promise<SpotifyApiResponse> {
+export async function fetchSpotifyData() {
   const response = await fetch("/api/spotify");
+
   if (!response.ok) {
     throw new Error(`HTTP error! status: ${response.status}`);
   }
-  return response.json();
+
+  const data: SpotifyApiResponse = await response.json();
+
+  return data;
 }

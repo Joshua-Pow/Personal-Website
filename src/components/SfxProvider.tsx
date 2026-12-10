@@ -26,5 +26,5 @@ export function SfxProvider({ children }: { children: React.ReactNode }) {
     setEnabled(!muted);
   }, [muted]);
 
-  return children;
+  return <>{children}</>;
 }

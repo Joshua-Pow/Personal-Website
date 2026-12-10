@@ -18,6 +18,7 @@ export function subscribeAlignedSecondTick(listener: () => void) {
 
   return () => {
     window.clearTimeout(timeoutId);
+
     if (intervalId !== undefined) {
       window.clearInterval(intervalId);
     }
@@ -26,6 +27,7 @@ export function subscribeAlignedSecondTick(listener: () => void) {
 
 export function subscribeTickSoundMuted(onStoreChange: () => void) {
   tickSoundListeners.add(onStoreChange);
+
   return () => {
     tickSoundListeners.delete(onStoreChange);
   };
@@ -35,6 +37,7 @@ export function getTickSoundMutedSnapshot() {
   if (typeof window === "undefined") {
     return false;
   }
+
   try {
     return localStorage.getItem(TICK_SOUND_MUTED_KEY) === "true";
   } catch {
@@ -50,8 +53,9 @@ export function setTickSoundMuted(muted: boolean) {
   try {
     localStorage.setItem(TICK_SOUND_MUTED_KEY, String(muted));
   } catch {
-    // Ignore storage access errors (private browsing, etc.)
+    // WARNING: localStorage throws in private browsing; the in-memory mute still applies.
   }
+
   for (const listener of tickSoundListeners) {
     listener();
   }

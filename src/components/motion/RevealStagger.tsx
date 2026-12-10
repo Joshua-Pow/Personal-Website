@@ -20,13 +20,19 @@ interface RevealStaggerProps {
   stagger?: number;
 }
 
-function elementChildren(node: ReactNode): ReactElement[] {
+function elementChildren(node: ReactNode) {
   if (Array.isArray(node)) {
-    return node.flatMap((child) => elementChildren(child));
+    const elements: ReactElement[] = node.flatMap((child: ReactNode) =>
+      elementChildren(child)
+    );
+
+    return elements;
   }
+
   if (isValidElement(node)) {
     return [node];
   }
+
   return [];
 }
 
@@ -52,7 +58,9 @@ function StaggerItem({
           setPromoting(true);
         }
       }}
-      onAnimationComplete={() => setPromoting(false)}
+      onAnimationComplete={() => {
+        setPromoting(false);
+      }}
       style={{ willChange: promoting ? "opacity, transform" : "auto" }}
     >
       {child}
@@ -70,7 +78,7 @@ export function RevealStagger({
   baseDelay = textRevealBaseDelay,
   stagger = textRevealStaggerMs,
 }: RevealStaggerProps) {
-  const reducedMotion = useReducedMotion();
+  const reducedMotion = useReducedMotion() === true;
   const ready = usePageEnterReady();
   const items = elementChildren(children);
 
@@ -82,6 +90,7 @@ export function RevealStagger({
     <div className={className}>
       {items.map((child, index) => {
         const delay = baseDelay + index * stagger;
+
         return (
           <StaggerItem
             key={child.key ?? index}

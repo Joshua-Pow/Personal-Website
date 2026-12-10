@@ -27,8 +27,8 @@ export function ClientOnly({
   );
 
   if (!mounted) {
-    return fallback;
+    return <>{fallback}</>;
   }
 
-  return children;
+  return <>{children}</>;
 }

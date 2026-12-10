@@ -40,8 +40,10 @@ export function MotionLink({
   accent = true,
 }: MotionLinkProps) {
   const isExternal = href.startsWith("http");
+
   const resolvedRel =
     rel ?? (target === "_blank" ? "noopener noreferrer" : undefined);
+
   const mergedClassName = cn(accent && interactiveLink(), className);
 
   const sfxAttrs = {

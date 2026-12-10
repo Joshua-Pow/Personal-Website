@@ -30,15 +30,17 @@ export function Reveal({
   skipGate = false,
   "data-vt": dataVt,
 }: RevealProps) {
-  const reducedMotion = useReducedMotion();
+  const reducedMotion = useReducedMotion() === true;
   const pageReady = usePageEnterReady();
   const ready = skipGate || pageReady;
   const Component = motion[as];
   const v = variants[variant];
+
   const transition =
     duration === undefined
       ? getVariantTransition(variant, delay, reducedMotion ?? false)
       : getTransition(duration, reducedMotion ?? false, delay);
+
   const [promoting, setPromoting] = useState(false);
 
   return (
@@ -53,7 +55,9 @@ export function Reveal({
           setPromoting(true);
         }
       }}
-      onAnimationComplete={() => setPromoting(false)}
+      onAnimationComplete={() => {
+        setPromoting(false);
+      }}
       style={{
         willChange: promoting ? "opacity, transform" : "auto",
       }}

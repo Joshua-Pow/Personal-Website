@@ -8,7 +8,7 @@ import {
   visitorLocationQueryKey,
 } from "@/lib/visitor-location";
 
-const Globe = lazy(() => import("./Globe"));
+const Globe = lazy(async () => await import("./Globe"));
 
 const globeFallback = (
   <div
@@ -22,6 +22,7 @@ export default function VisitorGlobe() {
     queryKey: visitorLocationQueryKey,
     queryFn: fetchVisitorLocation,
   });
+
   const visitorData = data ? selectPreviousVisitor(data) : undefined;
 
   return (

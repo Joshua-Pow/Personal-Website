@@ -1,8 +1,4 @@
-/**
- * The audio engine — synthesizes each sound live via the Web Audio API
- * on one shared, lazily created `AudioContext`. Adapted from Cuelume
- * (MIT, Daniel Belyi). See ../NOTICE.
- */
+/*! @license MIT. Adapted from Cuelume by Daniel Belyi; see ../NOTICE. */
 
 import { RECIPES, isSoundName } from "../sounds/recipes";
 import type {
@@ -22,11 +18,12 @@ function renderTone(
   destination: AudioNode,
   layer: ToneLayer,
   startTime: number
-): void {
+) {
   const oscillator = context.createOscillator();
   oscillator.type = layer.waveform;
   oscillator.frequency.setValueAtTime(layer.frequency, startTime);
-  if (layer.detune) {
+
+  if (layer.detune !== undefined && layer.detune !== 0) {
     oscillator.detune.value = layer.detune;
   }
 
@@ -56,11 +53,12 @@ function renderNoise(
   destination: AudioNode,
   layer: NoiseLayer,
   startTime: number
-): void {
+) {
   const duration = layer.attack + layer.decay + SOURCE_STOP_PADDING;
   const length = Math.max(1, Math.floor(duration * context.sampleRate));
   const buffer = context.createBuffer(1, length, context.sampleRate);
   const data = buffer.getChannelData(0);
+
   for (let i = 0; i < length; i += 1) {
     data[i] = 2 * Math.random() - 1;
   }
@@ -71,6 +69,7 @@ function renderNoise(
   const filter = context.createBiquadFilter();
   filter.type = layer.filterType;
   filter.frequency.value = layer.filterFrequency;
+
   if (layer.filterQ !== undefined) {
     filter.Q.value = layer.filterQ;
   }
@@ -88,13 +87,12 @@ function renderNoise(
   source.stop(startTime + duration);
 }
 
-/** Wires a soft echo/shimmer send off `source`, feeding back into `destination`. */
 function attachShimmer(
   context: AudioContext,
   source: AudioNode,
   destination: AudioNode,
   shimmer: Shimmer
-): AudioNode[] {
+) {
   const delay = context.createDelay(1);
   delay.delayTime.value = shimmer.delay;
 
@@ -118,7 +116,7 @@ function attachShimmer(
   return [delay, feedbackFilter, feedbackGain, wetGain];
 }
 
-function sourceEnd(recipe: SoundRecipe): number {
+function sourceEnd(recipe: SoundRecipe) {
   return Math.max(
     ...recipe.layers.map(
       (layer) =>
@@ -127,10 +125,11 @@ function sourceEnd(recipe: SoundRecipe): number {
   );
 }
 
-function shimmerTail(shimmer?: Shimmer): number {
+function shimmerTail(shimmer?: Shimmer) {
   if (!shimmer || shimmer.feedback <= 0) {
     return 0;
   }
+
   if (shimmer.feedback >= 1) {
     return shimmer.delay;
   }
@@ -141,7 +140,7 @@ function shimmerTail(shimmer?: Shimmer): number {
   );
 }
 
-function renderRecipe(context: AudioContext, recipe: SoundRecipe): void {
+function renderRecipe(context: AudioContext, recipe: SoundRecipe) {
   const now = context.currentTime;
   const master = context.createGain();
   master.gain.value = recipe.masterGain;
@@ -153,6 +152,7 @@ function renderRecipe(context: AudioContext, recipe: SoundRecipe): void {
 
   for (const layer of recipe.layers) {
     const startTime = now + (layer.offset ?? 0);
+
     if (layer.kind === "tone") {
       renderTone(context, master, layer, startTime);
     } else {
@@ -162,8 +162,10 @@ function renderRecipe(context: AudioContext, recipe: SoundRecipe): void {
 
   const cleanupAfterMs =
     (sourceEnd(recipe) + shimmerTail(recipe.shimmer) + CLEANUP_MARGIN) * 1000;
+
   setTimeout(() => {
     master.disconnect();
+
     for (const node of shimmerNodes) {
       node.disconnect();
     }
@@ -174,11 +176,11 @@ let sharedContext: AudioContext | null = null;
 let enabled = true;
 
 /** Enables or disables future playback. Preference storage stays with the app. */
-export function setEnabled(value: boolean): void {
+export function setEnabled(value: boolean) {
   enabled = value;
 }
 
-export function isEnabled(): boolean {
+export function isEnabled() {
   return enabled;
 }
 
@@ -186,61 +188,62 @@ interface WebkitWindow {
   webkitAudioContext?: typeof AudioContext;
 }
 
-function getAudioContextConstructor(): typeof AudioContext | undefined {
-  if (window.AudioContext) {
-    return window.AudioContext;
-  }
-  if (!("webkitAudioContext" in window)) {
-    return;
-  }
-  // SAFETY: Safari prefixes AudioContext as webkitAudioContext; we only read
-  // that field after confirming it exists on window.
-  const { webkitAudioContext } = window as Window & WebkitWindow;
-  return webkitAudioContext;
+function getAudioContextConstructor() {
+  const audioWindow: Partial<typeof window & WebkitWindow> = window;
+
+  return audioWindow.AudioContext ?? audioWindow.webkitAudioContext;
 }
 
-function getAudioContext(): AudioContext | null {
+function getAudioContext() {
   if (sharedContext) {
     return sharedContext;
   }
+
   if (typeof window === "undefined") {
     return null;
   }
+
   const Ctor = getAudioContextConstructor();
+
   if (!Ctor) {
     return null;
   }
+
   try {
     sharedContext = new Ctor();
   } catch {
     return null;
   }
+
   return sharedContext;
 }
 
 async function resumeAndPlay(context: AudioContext, recipe: SoundRecipe) {
   try {
     await context.resume();
+
     if (enabled && context.state === "running") {
       renderRecipe(context, recipe);
     }
   } catch {
-    // Some browsers reject when audio is blocked.
+    // WARNING: resume() rejects while the browser blocks autoplay audio.
   }
 }
 
-function scheduleRecipe(recipe: SoundRecipe): void {
+function scheduleRecipe(recipe: SoundRecipe) {
   if (!enabled) {
     return;
   }
+
   if (
     typeof navigator !== "undefined" &&
-    navigator.userActivation?.hasBeenActive === false
+    !navigator.userActivation?.hasBeenActive
   ) {
     return;
   }
 
   const context = getAudioContext();
+
   if (!context) {
     return;
   }
@@ -257,19 +260,21 @@ function scheduleRecipe(recipe: SoundRecipe): void {
  * the shared `AudioContext` on first use, and is a no-op when Web Audio is
  * unavailable (SSR, old browsers) or playback is disabled.
  */
-export function play(sound: SoundName = "chime"): void {
+export function play(sound: SoundName = "chime") {
   if (!isSoundName(sound)) {
     return;
   }
+
   scheduleRecipe(RECIPES[sound]);
 }
 
 /**
  * Plays an arbitrary recipe graph — used by the /sfx lab for unsaved edits.
  */
-export function playRecipe(recipe: SoundRecipe): void {
+export function playRecipe(recipe: SoundRecipe) {
   if (!recipe?.layers?.length) {
     return;
   }
+
   scheduleRecipe(recipe);
 }

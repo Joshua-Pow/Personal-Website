@@ -6,19 +6,6 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { buildPageHead } from "@/lib/seo";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site-metadata";
 
-export const Route = createFileRoute("/")({
-  head: () => ({
-    ...buildPageHead({ path: "/" }),
-    scripts: [
-      {
-        type: "application/ld+json",
-        children: JSON.stringify(personJsonLd),
-      },
-    ],
-  }),
-  component: Home,
-});
-
 const personJsonLd = {
   "@context": "https://schema.org",
   "@type": "Person",
@@ -49,3 +36,16 @@ function Home() {
     </div>
   );
 }
+
+export const Route = createFileRoute("/")({
+  head: () => ({
+    ...buildPageHead({ path: "/" }),
+    scripts: [
+      {
+        type: "application/ld+json",
+        children: JSON.stringify(personJsonLd),
+      },
+    ],
+  }),
+  component: Home,
+});

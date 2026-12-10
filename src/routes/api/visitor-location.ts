@@ -21,7 +21,7 @@ interface ResolvedLocation {
 
 const CURRENT_VISITOR_KEY = "current-visitor";
 const PREVIOUS_VISITOR_KEY = "previous-visitor";
-const localMemoryStore: Record<string, StoredVisitor> = {};
+const localMemoryStore: Partial<Record<string, StoredVisitor>> = {};
 
 function jsonResponse(body: VisitorLocationResponse) {
   return Response.json(body);
@@ -43,12 +43,15 @@ function isStoredVisitor(value: unknown): value is StoredVisitor {
   if (!isObjectValue(value)) {
     return false;
   }
+
   if (!("location" in value) || !("timestamp" in value)) {
     return false;
   }
+
   if (!isString(value.location) || !isFiniteNumber(value.timestamp)) {
     return false;
   }
+
   if (
     "visitorId" in value &&
     value.visitorId !== undefined &&
@@ -56,6 +59,7 @@ function isStoredVisitor(value: unknown): value is StoredVisitor {
   ) {
     return false;
   }
+
   if (
     "latitude" in value &&
     value.latitude !== undefined &&
@@ -63,6 +67,7 @@ function isStoredVisitor(value: unknown): value is StoredVisitor {
   ) {
     return false;
   }
+
   if (
     "longitude" in value &&
     value.longitude !== undefined &&
@@ -70,22 +75,19 @@ function isStoredVisitor(value: unknown): value is StoredVisitor {
   ) {
     return false;
   }
+
   return true;
 }
 
-async function readVisitorId(request: Request): Promise<string | undefined> {
-  try {
-    const body: unknown = await request.json();
-    if (!isObjectValue(body) || !("visitorId" in body)) {
-      return;
-    }
-    return isString(body.visitorId) ? body.visitorId : undefined;
-  } catch {
-    // No body or invalid JSON, continue without visitor ID
-  }
+async function readVisitorId(request: Request) {
+  const body: unknown = await request.json().catch(() => null);
+
+  return isObjectValue(body) && "visitorId" in body && isString(body.visitorId)
+    ? body.visitorId
+    : undefined;
 }
 
-function mockTorontoLocation(): ResolvedLocation {
+function mockTorontoLocation() {
   return {
     location: formatLocation({
       city: "Toronto",
@@ -95,11 +97,12 @@ function mockTorontoLocation(): ResolvedLocation {
     }),
     latitude: "43.6532",
     longitude: "-79.3832",
-  };
+  } satisfies ResolvedLocation;
 }
 
-function locationFromRequest(request: Request): ResolvedLocation {
+function locationFromRequest(request: Request) {
   const cf = getRequestCf(request);
+
   return {
     location: formatLocation({
       city: cf?.city,
@@ -109,14 +112,15 @@ function locationFromRequest(request: Request): ResolvedLocation {
     }),
     latitude: cf?.latitude,
     longitude: cf?.longitude,
-  };
+  } satisfies ResolvedLocation;
 }
 
 function persistLocalVisitor(
   visitorId: string | undefined,
   nextVisitor: StoredVisitor
-): StoredVisitor | null {
+) {
   const currentVisitor = localMemoryStore[CURRENT_VISITOR_KEY] ?? null;
+
   const isSameVisitor = Boolean(
     visitorId && currentVisitor?.visitorId === visitorId
   );
@@ -125,6 +129,7 @@ function persistLocalVisitor(
     if (currentVisitor) {
       localMemoryStore[PREVIOUS_VISITOR_KEY] = currentVisitor;
     }
+
     localMemoryStore[CURRENT_VISITOR_KEY] = nextVisitor;
   }
 
@@ -134,8 +139,10 @@ function persistLocalVisitor(
 async function persistKvVisitor(
   visitorId: string | undefined,
   nextVisitor: StoredVisitor
-): Promise<StoredVisitor | null> {
-  const kv = getWorkerEnv().VISITOR_LOCATION;
+) {
+  const workerEnv: Partial<CloudflareEnv> = getWorkerEnv();
+  const kv = workerEnv.VISITOR_LOCATION;
+
   if (!kv) {
     return null;
   }
@@ -144,7 +151,9 @@ async function persistKvVisitor(
     kv.get(CURRENT_VISITOR_KEY, "json"),
     kv.get(PREVIOUS_VISITOR_KEY, "json"),
   ]);
+
   const currentVisitor = isStoredVisitor(currentData) ? currentData : null;
+
   const isSameVisitor = Boolean(
     visitorId && currentVisitor?.visitorId === visitorId
   );
@@ -169,6 +178,7 @@ export const Route = createFileRoute("/api/visitor-location")({
       POST: async ({ request }) => {
         try {
           const visitorId = await readVisitorId(request);
+
           const { location, latitude, longitude } = import.meta.env.DEV
             ? mockTorontoLocation()
             : locationFromRequest(request);
@@ -197,6 +207,7 @@ export const Route = createFileRoute("/api/visitor-location")({
           });
         } catch (error) {
           console.error("Error handling visitor location:", error);
+
           return jsonResponse({ currentLocation: "unknown location" });
         }
       },

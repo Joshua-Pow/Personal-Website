@@ -1,24 +1,5 @@
 #!/usr/bin/env node
 
-/**
- * Upload an adage hero image to R2.
- *
- * One-time setup:
- *   npx wrangler r2 bucket create adages-images
- *
- * Usage:
- *   npm run adages:upload -- <slug> <path-to-image>
- *
- * Accepts .webp, .png, .jpg, or .jpeg. Non-WebP files are converted automatically
- * (max width 1280px, WebP quality 85) before upload.
- *
- * Examples:
- *   npm run adages:upload -- plant-a-tree ./exports/plant-a-tree.png
- *   npm run adages:upload -- plant-a-tree ./exports/plant-a-tree.webp --local
- *
- * Then create src/content/adages/<slug>.mdx with a matching slug in frontmatter.
- */
-
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";

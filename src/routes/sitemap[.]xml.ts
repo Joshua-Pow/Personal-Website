@@ -9,10 +9,12 @@ export const Route = createFileRoute("/sitemap.xml")({
     handlers: {
       GET: () => {
         const lastModified = new Date().toISOString();
+
         const urls = routes
           .map((route) => {
             const loc = `${SITE_URL}${route}`;
             const priority = route === "" ? "1.0" : "0.7";
+
             return `  <url>
     <loc>${loc}</loc>
     <lastmod>${lastModified}</lastmod>

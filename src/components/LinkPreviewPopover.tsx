@@ -29,7 +29,7 @@ export function LinkPreviewPopover({
   rel = "noopener noreferrer",
 }: LinkPreviewPopoverProps) {
   const [open, setOpen] = useState(false);
-  const reducedMotion = useReducedMotion();
+  const reducedMotion = useReducedMotion() === true;
   const isBare = isBareEmbedPreview(href);
 
   return (

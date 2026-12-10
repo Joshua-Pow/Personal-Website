@@ -11,7 +11,7 @@ export type Adage = AdageData & {
   content: ReactNode;
 };
 
-function renderBody(body: string): ReactNode {
+function renderBody(body: string) {
   const paragraphs = body
     .split(/\n\n+/u)
     .map((part) => part.trim())
@@ -30,7 +30,7 @@ function renderBody(body: string): ReactNode {
   );
 }
 
-export function getAdages(): Adage[] {
+export function getAdages() {
   return adageEntries
     .map((entry) => ({
       slug: entry.slug,

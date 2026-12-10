@@ -9,7 +9,7 @@ interface PageEnterContextValue {
 
 const PageEnterContext = createContext<PageEnterContextValue>({ ready: true });
 
-/** Max wait for a View Transition before revealing content anyway (mobile Safari can hang). */
+// WARNING: mobile Safari can hang a View Transition; reveal anyway after this.
 const VIEW_TRANSITION_READY_TIMEOUT_MS = 800;
 
 function getActiveViewTransition() {
@@ -17,20 +17,16 @@ function getActiveViewTransition() {
     return null;
   }
 
-  // SAFETY: Chromium exposes `document.activeViewTransition` after we confirmed
-  // the property exists; lib.dom's Document type does not include it yet.
+  // SAFETY: lib.dom lacks Chromium's `document.activeViewTransition`, checked above.
   const { activeViewTransition } = document as Document & {
     activeViewTransition?: ViewTransition | null;
   };
+
   return activeViewTransition;
 }
 
 async function whenViewTransitionFinishes(transition: ViewTransition) {
-  try {
-    await transition.finished;
-  } catch {
-    // VT can abort (timeout in DOM update); fall through to reveal.
-  }
+  await transition.finished.catch(() => null);
 }
 
 /**
@@ -45,8 +41,8 @@ export function PageEnterProvider({ children }: { children: ReactNode }) {
   const pathname = useRouterState({
     select: (state) => state.location.pathname,
   });
-  const reducedMotion = useReducedMotion();
-  /** Path the gate has cleared — compared to `pathname` so ready flips false immediately on nav. */
+
+  const reducedMotion = useReducedMotion() === true;
   const [readyPath, setReadyPath] = useState<string | null>(null);
   const ready = readyPath === pathname;
   const contextValue = useMemo(() => ({ ready }), [ready]);
@@ -61,6 +57,7 @@ export function PageEnterProvider({ children }: { children: ReactNode }) {
       if (cancelled) {
         return;
       }
+
       setReadyPath(pathname);
     };
 
@@ -74,6 +71,7 @@ export function PageEnterProvider({ children }: { children: ReactNode }) {
       cancelled = true;
       cancelAnimationFrame(outerFrame);
       cancelAnimationFrame(innerFrame);
+
       if (timeoutId !== undefined) {
         clearTimeout(timeoutId);
       }
@@ -81,23 +79,29 @@ export function PageEnterProvider({ children }: { children: ReactNode }) {
 
     if (reducedMotion) {
       revealAfterPaint();
+
       return cleanup;
     }
 
     const activeTransition = getActiveViewTransition();
+
     if (activeTransition) {
       timeoutId = setTimeout(markReady, VIEW_TRANSITION_READY_TIMEOUT_MS);
       void (async () => {
         await whenViewTransitionFinishes(activeTransition);
+
         if (cancelled) {
           return;
         }
+
         revealAfterPaint();
       })();
+
       return cleanup;
     }
 
     revealAfterPaint();
+
     return cleanup;
   }, [pathname, reducedMotion]);
 

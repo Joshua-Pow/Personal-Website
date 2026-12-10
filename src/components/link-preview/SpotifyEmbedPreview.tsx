@@ -5,6 +5,7 @@ const SPOTIFY_IFRAME_SANDBOX =
 
 export function SpotifyEmbedPreview({ href }: { href: string }) {
   const embed = getSpotifyEmbedConfig(href);
+
   if (!embed) {
     return null;
   }

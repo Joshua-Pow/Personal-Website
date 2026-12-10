@@ -10,6 +10,7 @@ export const PREVIEW_SCALE = PREVIEW_WIDTH / IFRAME_WIDTH;
 export const PREVIEW_HEIGHT = IFRAME_HEIGHT * PREVIEW_SCALE;
 export const PREVIEW_HEADER_HEIGHT = 28;
 export const PREVIEW_FOOTER_HEIGHT = 28;
+
 export const PREVIEW_PANEL_HEIGHT =
   PREVIEW_HEADER_HEIGHT + PREVIEW_HEIGHT + PREVIEW_FOOTER_HEIGHT;
 
@@ -111,7 +112,7 @@ export const previewViewportSwipeClassName = [
   "data-[activation-direction~='right']:[&_[data-previous][data-ending-style]]:opacity-0",
 ].join(" ");
 
-export const previewFetcher = async (url: string): Promise<LinkPreviewData> => {
+export const previewFetcher = async (url: string) => {
   try {
     const response = await fetch(
       `/api/link-preview?url=${encodeURIComponent(url)}`
@@ -121,7 +122,9 @@ export const previewFetcher = async (url: string): Promise<LinkPreviewData> => {
       return buildFallbackPreview(url);
     }
 
-    return response.json();
+    const data: LinkPreviewData = await response.json();
+
+    return data;
   } catch {
     return buildFallbackPreview(url);
   }
@@ -141,15 +144,14 @@ function preloadPreviewImage(src: string | undefined) {
   image.src = src;
 }
 
-export async function prefetchPreview(
-  queryClient: QueryClient,
-  url: string
-): Promise<LinkPreviewData> {
-  const data = await queryClient.ensureQueryData({
+export async function prefetchPreview(queryClient: QueryClient, url: string) {
+  const data = await queryClient.query({
     queryKey: linkPreviewQueryKey(url),
-    queryFn: () => previewFetcher(url),
+    queryFn: async () => await previewFetcher(url),
     staleTime: 60_000,
   });
+
   preloadPreviewImage(data.image);
+
   return data;
 }

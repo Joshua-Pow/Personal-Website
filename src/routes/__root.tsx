@@ -17,6 +17,56 @@ import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site-metadata";
 
 import appCss from "@/styles/app.css?url";
 
+function RootDocument({ children }: { children: React.ReactNode }) {
+  return (
+    <html
+      lang="en"
+      className="font-sans antialiased"
+      style={{ colorScheme: "light" }}
+    >
+      <head>
+        <HeadContent />
+      </head>
+      <body className="tracking-tight antialiased">
+        <a href="#main-content" className="skip-link">
+          Skip to main content
+        </a>
+        <MotionProvider>
+          <SfxProvider>
+            <EdgeBorderEffect
+              blurSlot={
+                <ProgressiveBlur
+                  height="12%"
+                  blurLevels={[0.5, 1, 2, 4, 8, 16, 32, 64]}
+                />
+              }
+            >
+              <div className="relative mx-auto flex min-h-full max-w-screen-sm flex-col justify-between">
+                <main
+                  id="main-content"
+                  className="relative flex w-full flex-grow scroll-mt-4 flex-col"
+                >
+                  {children}
+                </main>
+                <Footer />
+              </div>
+            </EdgeBorderEffect>
+          </SfxProvider>
+        </MotionProvider>
+        <Scripts />
+      </body>
+    </html>
+  );
+}
+
+function RootComponent() {
+  return (
+    <RootDocument>
+      <Outlet />
+    </RootDocument>
+  );
+}
+
 export const Route = createRootRouteWithContext<{
   queryClient: QueryClient;
 }>()({
@@ -67,53 +117,3 @@ export const Route = createRootRouteWithContext<{
   notFoundComponent: NotFound,
   component: RootComponent,
 });
-
-function RootComponent() {
-  return (
-    <RootDocument>
-      <Outlet />
-    </RootDocument>
-  );
-}
-
-function RootDocument({ children }: { children: React.ReactNode }) {
-  return (
-    <html
-      lang="en"
-      className="font-sans antialiased"
-      style={{ colorScheme: "light" }}
-    >
-      <head>
-        <HeadContent />
-      </head>
-      <body className="tracking-tight antialiased">
-        <a href="#main-content" className="skip-link">
-          Skip to main content
-        </a>
-        <MotionProvider>
-          <SfxProvider>
-            <EdgeBorderEffect
-              blurSlot={
-                <ProgressiveBlur
-                  height="12%"
-                  blurLevels={[0.5, 1, 2, 4, 8, 16, 32, 64]}
-                />
-              }
-            >
-              <div className="relative mx-auto flex min-h-full max-w-screen-sm flex-col justify-between">
-                <main
-                  id="main-content"
-                  className="relative flex w-full flex-grow scroll-mt-4 flex-col"
-                >
-                  {children}
-                </main>
-                <Footer />
-              </div>
-            </EdgeBorderEffect>
-          </SfxProvider>
-        </MotionProvider>
-        <Scripts />
-      </body>
-    </html>
-  );
-}

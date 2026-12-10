@@ -6,9 +6,10 @@ import { SITE_URL } from "@/lib/site-metadata";
 
 const CACHE_CONTROL = "public, max-age=31536000, immutable";
 
-function toArrayBuffer(bytes: Uint8Array): ArrayBuffer {
+function toArrayBuffer(bytes: Uint8Array) {
   const copy = new Uint8Array(bytes.byteLength);
   copy.set(bytes);
+
   return copy.buffer;
 }
 
@@ -21,9 +22,10 @@ function imageResponse(bytes: Uint8Array) {
   });
 }
 
-async function readFromR2(objectKey: string): Promise<Response | null> {
+async function readFromR2(objectKey: string) {
   try {
     const object = await getWorkerEnv().ADAGES_IMAGES.get(objectKey);
+
     if (!object) {
       return null;
     }
@@ -34,17 +36,19 @@ async function readFromR2(objectKey: string): Promise<Response | null> {
       object.httpMetadata?.contentType ?? "image/webp"
     );
     headers.set("Cache-Control", CACHE_CONTROL);
+
     return new Response(object.body, { headers });
   } catch {
     return null;
   }
 }
 
-async function readLocalImage(objectKey: string): Promise<Uint8Array | null> {
+async function readLocalImage(objectKey: string) {
   try {
     const fs = await import("node:fs/promises");
     const { default: path } = await import("node:path");
     const filePath = path.join(process.cwd(), "adages-images", objectKey);
+
     return await fs.readFile(filePath);
   } catch {
     return null;
@@ -58,19 +62,19 @@ async function cacheLocalImage(objectKey: string, bytes: Uint8Array) {
     const filePath = path.join(process.cwd(), "adages-images", objectKey);
     await fs.mkdir(path.dirname(filePath), { recursive: true });
     await fs.writeFile(filePath, bytes);
-  } catch {
-    // Cache write is best-effort for local DX; serve the bytes either way.
+  } catch (error) {
+    console.warn(`Could not cache ${objectKey} locally:`, error);
   }
 }
 
-async function fetchProductionImage(
-  objectKey: string
-): Promise<Uint8Array | null> {
+async function fetchProductionImage(objectKey: string) {
   try {
     const upstream = await fetch(`${SITE_URL}/api/adages-images/${objectKey}`);
+
     if (!upstream.ok) {
       return null;
     }
+
     return new Uint8Array(await upstream.arrayBuffer());
   } catch {
     return null;
@@ -88,19 +92,23 @@ export const Route = createFileRoute("/api/adages-images/$")({
         }
 
         const fromR2 = await readFromR2(objectKey);
+
         if (fromR2) {
           return fromR2;
         }
 
         if (import.meta.env.DEV) {
           const local = await readLocalImage(objectKey);
+
           if (local) {
             return imageResponse(local);
           }
 
           const fromProd = await fetchProductionImage(objectKey);
+
           if (fromProd) {
             void cacheLocalImage(objectKey, fromProd);
+
             return imageResponse(fromProd);
           }
         }

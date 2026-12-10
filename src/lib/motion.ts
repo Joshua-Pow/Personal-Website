@@ -112,40 +112,38 @@ const variantDurations: Record<VariantName, number> = {
 };
 
 /** `delay` is milliseconds. */
-export function getTransition(
-  duration: number,
-  reduced?: boolean,
-  delay = 0
-): Transition {
+export function getTransition(duration: number, reduced?: boolean, delay = 0) {
   if (reduced) {
-    return { duration: 0, delay: 0 };
+    return { duration: 0, delay: 0 } satisfies Transition;
   }
+
   return {
     duration,
     ease: easeOut,
     delay: delay / 1000,
-  };
+  } satisfies Transition;
 }
 
 export function getExitTransition(
   duration: number,
   reduced?: boolean,
   delay = 0
-): Transition {
+) {
   if (reduced) {
-    return { duration: 0, delay: 0 };
+    return { duration: 0, delay: 0 } satisfies Transition;
   }
+
   return {
     duration: duration * 0.75,
     ease: easeOut,
     delay: delay / 1000,
-  };
+  } satisfies Transition;
 }
 
 export function getVariantTransition(
   variant: VariantName,
   delay = 0,
   reduced?: boolean
-): Transition {
+) {
   return getTransition(variantDurations[variant], reduced, delay);
 }

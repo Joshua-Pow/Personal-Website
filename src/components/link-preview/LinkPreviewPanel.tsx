@@ -105,6 +105,7 @@ function PreviewLoadingBody({
 function PreviewSkeleton({ href }: { href: string }) {
   const layout = getPreviewLayout(href);
   const hostname = new URL(href).hostname.replace(/^www\./u, "");
+
   const bodyHeight =
     layout === "spotify" ? SPOTIFY_EMBED_HEIGHT : PREVIEW_HEIGHT;
 
@@ -192,7 +193,9 @@ function IframePreview({
       }
     }, 4000);
 
-    return () => window.clearTimeout(timeout);
+    return () => {
+      window.clearTimeout(timeout);
+    };
   }, []);
 
   if (failed && !loaded) {
@@ -223,7 +226,9 @@ function IframePreview({
               loadedRef.current = true;
               setLoaded(true);
             }}
-            onError={() => setFailed(true)}
+            onError={() => {
+              setFailed(true);
+            }}
             tabIndex={-1}
           />
         ) : (
@@ -242,7 +247,9 @@ function IframePreview({
               loadedRef.current = true;
               setLoaded(true);
             }}
-            onError={() => setFailed(true)}
+            onError={() => {
+              setFailed(true);
+            }}
             tabIndex={-1}
           />
         )}
@@ -257,7 +264,7 @@ export function LinkPreviewPanel({ href }: { href: string }) {
 
   const { data, isLoading } = useQuery({
     queryKey: linkPreviewQueryKey(href),
-    queryFn: () => previewFetcher(href),
+    queryFn: async () => await previewFetcher(href),
     enabled: !spotifyEmbed,
     staleTime: 60_000,
     refetchOnWindowFocus: false,

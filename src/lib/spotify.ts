@@ -14,6 +14,7 @@ export type {
   SpotifyPlayableItem,
   SpotifyTrack,
 } from "@/lib/spotify-display";
+
 export { toDisplayItem } from "@/lib/spotify-display";
 
 interface SpotifyToken {
@@ -45,6 +46,7 @@ function isSpotifyToken(value: unknown): value is SpotifyToken {
   if (!isObjectValue(value) || !("access_token" in value)) {
     return false;
   }
+
   return isNonEmptyString(value.access_token);
 }
 
@@ -52,14 +54,17 @@ function readEnvValue(
   name: "SPOTIFY_CLIENT_ID" | "SPOTIFY_CLIENT_SECRET" | "SPOTIFY_REFRESH_TOKEN"
 ) {
   const workerEnv = getWorkerEnv();
+
   if (isNonEmptyString(workerEnv[name])) {
     return workerEnv[name];
   }
+
   const fromProcess = process.env[name];
+
   return isNonEmptyString(fromProcess) ? fromProcess : undefined;
 }
 
-function getSpotifyCredentials(): SpotifyCredentials {
+function getSpotifyCredentials() {
   const client_id = readEnvValue("SPOTIFY_CLIENT_ID");
   const client_secret = readEnvValue("SPOTIFY_CLIENT_SECRET");
   const refresh_token = readEnvValue("SPOTIFY_REFRESH_TOKEN");
@@ -74,10 +79,10 @@ function getSpotifyCredentials(): SpotifyCredentials {
     client_id: client_id.trim(),
     client_secret: client_secret.trim(),
     refresh_token: refresh_token.trim(),
-  };
+  } satisfies SpotifyCredentials;
 }
 
-async function getAccessToken(): Promise<string> {
+async function getAccessToken() {
   const { client_id, client_secret, refresh_token } = getSpotifyCredentials();
   const basic = btoa(`${client_id}:${client_secret}`);
 
@@ -107,6 +112,7 @@ async function getAccessToken(): Promise<string> {
 
   if (!isSpotifyToken(parsed)) {
     let detail = rawBody;
+
     if (
       isObjectValue(parsed) &&
       "error_description" in parsed &&
@@ -120,6 +126,7 @@ async function getAccessToken(): Promise<string> {
     ) {
       detail = parsed.error;
     }
+
     throw new Error(
       `Spotify token refresh failed (${response.status}): ${detail || "unknown error"}`
     );
@@ -134,9 +141,7 @@ async function getAccessToken(): Promise<string> {
   return parsed.access_token.trim();
 }
 
-async function fetchCurrentlyPlaying(
-  token: string
-): Promise<CurrentlyPlayingResponse | null> {
+async function fetchCurrentlyPlaying(token: string) {
   const response = await fetch(
     "https://api.spotify.com/v1/me/player/currently-playing?additional_types=episode",
     {
@@ -159,12 +164,12 @@ async function fetchCurrentlyPlaying(
     );
   }
 
-  return response.json();
+  const data: CurrentlyPlayingResponse = await response.json();
+
+  return data;
 }
 
-async function fetchLastPlayed(
-  token: string
-): Promise<RecentlyPlayedResponse["items"][0] | null> {
+async function fetchLastPlayed(token: string) {
   const response = await fetch(
     "https://api.spotify.com/v1/me/player/recently-played?limit=1",
     {
@@ -184,18 +189,21 @@ async function fetchLastPlayed(
   }
 
   const data: RecentlyPlayedResponse = await response.json();
-  return data.items?.[0] || null;
+
+  return data.items?.at(0) ?? null;
 }
 
-function errorMessageFromRejection(result: PromiseRejectedResult): string {
-  const { reason } = result;
+function errorMessageFromRejection(result: PromiseRejectedResult) {
+  const reason: unknown = result.reason;
+
   if (reason instanceof Error) {
     return reason.message;
   }
+
   return String(reason);
 }
 
-export async function getSpotifyData(): Promise<SpotifyApiResponse> {
+export async function getSpotifyData() {
   const token = await getAccessToken();
 
   const [currentlyPlayingResult, lastPlayedResult] = await Promise.allSettled([
@@ -209,6 +217,7 @@ export async function getSpotifyData(): Promise<SpotifyApiResponse> {
       errorMessageFromRejection(currentlyPlayingResult)
     );
   }
+
   if (lastPlayedResult.status === "rejected") {
     console.error(
       "Spotify recently-played error:",
@@ -229,12 +238,14 @@ export async function getSpotifyData(): Promise<SpotifyApiResponse> {
     currentlyPlayingResult.status === "fulfilled"
       ? currentlyPlayingResult.value
       : null;
+
   const lastPlayedRaw =
     lastPlayedResult.status === "fulfilled" ? lastPlayedResult.value : null;
 
   const hasLiveItem = Boolean(currentlyPlaying?.item);
+
   const lastPlayed =
     currentlyPlaying?.is_playing && hasLiveItem ? null : lastPlayedRaw;
 
-  return { currentlyPlaying, lastPlayed };
+  return { currentlyPlaying, lastPlayed } satisfies SpotifyApiResponse;
 }
