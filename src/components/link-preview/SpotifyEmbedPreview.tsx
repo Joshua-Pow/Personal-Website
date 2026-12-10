@@ -16,7 +16,7 @@ export function SpotifyEmbedPreview({ href }: { href: string }) {
       title="Spotify preview"
       width={embed.width}
       height={embed.height}
-      className="block overflow-hidden rounded-xl border-0"
+      className="block max-w-[calc(100vw-3rem)] overflow-hidden rounded-xl border-0"
       allow={embed.allow}
       sandbox={SPOTIFY_IFRAME_SANDBOX}
       loading="lazy"

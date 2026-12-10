@@ -40,14 +40,12 @@ const ENTER_BLUR = "blur(4px)" as const;
 
 export const popupHidden = {
   opacity: 0,
-  y: 4,
-  filter: ENTER_BLUR,
+  scale: 0.96,
 } as const;
 
 export const popupVisible = {
   opacity: 1,
-  y: 0,
-  filter: "blur(0px)",
+  scale: 1,
 } as const;
 
 interface MotionVariant {

@@ -17,8 +17,8 @@ type PopoverSurfaceProps = HTMLMotionProps<"div"> & {
 export const PopoverSurface = forwardRef<HTMLDivElement, PopoverSurfaceProps>(
   ({ reducedMotion, className, children, style, ...props }, ref) => {
     const isPresent = useIsPresent();
-    const enterTransition = getTransition(durations.ui, reducedMotion);
-    const exitTransition = getExitTransition(durations.ui, reducedMotion);
+    const enterTransition = getTransition(durations.fast, reducedMotion);
+    const exitTransition = getExitTransition(durations.fast, reducedMotion);
 
     return (
       <motion.div

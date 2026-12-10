@@ -6,9 +6,8 @@ import { isBareEmbedPreview } from "@/components/link-preview/layouts";
 import { LinkPreviewPanel } from "@/components/link-preview/LinkPreviewPanel";
 import {
   bareEmbedPopupClassName,
-  bareEmbedPositionerClassName,
-  morphingPreviewPopupClassName,
-  morphingPreviewPositionerClassName,
+  previewPopupClassName,
+  previewPositionerClassName,
 } from "@/components/link-preview/shared";
 import { PopoverSurface } from "@/components/motion/PopoverSurface";
 import { durations } from "@/lib/motion";
@@ -30,15 +29,23 @@ export function LinkPreviewPopover({
 }: LinkPreviewPopoverProps) {
   const [open, setOpen] = useState(false);
   const reducedMotion = useReducedMotion() === true;
-  const isBare = isBareEmbedPreview(href);
 
   return (
-    <Popover.Root open={open} onOpenChange={setOpen}>
+    <Popover.Root
+      open={open}
+      onOpenChange={(next, { reason }) => {
+        if (next && reason === "trigger-press") {
+          return;
+        }
+
+        setOpen(next);
+      }}
+    >
       <Popover.Trigger
         nativeButton={false}
         openOnHover
-        delay={220}
-        closeDelay={120}
+        delay={200}
+        closeDelay={150}
         render={
           <motion.a
             href={href}
@@ -59,21 +66,16 @@ export function LinkPreviewPopover({
             <Popover.Positioner
               sideOffset={8}
               align="start"
-              className={
-                isBare
-                  ? bareEmbedPositionerClassName
-                  : morphingPreviewPositionerClassName
-              }
+              collisionPadding={16}
+              className={previewPositionerClassName}
             >
               <Popover.Popup
                 className={
-                  isBare
+                  isBareEmbedPreview(href)
                     ? bareEmbedPopupClassName
-                    : morphingPreviewPopupClassName
+                    : previewPopupClassName
                 }
-                render={
-                  <PopoverSurface reducedMotion={reducedMotion ?? false} />
-                }
+                render={<PopoverSurface reducedMotion={reducedMotion} />}
               >
                 <LinkPreviewPanel href={href} />
               </Popover.Popup>
