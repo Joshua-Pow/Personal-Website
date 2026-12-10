@@ -98,7 +98,7 @@ function DigitColumn({
   delay?: number;
 }) {
   return (
-    <span className="relative h-6 w-3 overflow-hidden sm:h-8 sm:w-4">
+    <span className="relative h-6 w-3 overflow-hidden [contain:paint] [clip-path:inset(0)] sm:h-8 sm:w-4">
       {reducedMotion ? (
         <span className="flex h-6 w-3 items-center justify-center text-xs sm:h-8 sm:w-4 sm:text-base">
           {digit}

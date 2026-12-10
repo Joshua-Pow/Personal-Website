@@ -12,7 +12,7 @@
     "fix": "ultracite fix",
     "prepare": "husky",
     "deploy": "node scripts/sync-adage-images.mjs && npm run build && wrangler deploy",
-    "upload": "node scripts/sync-adage-images.mjs && npm run build && wrangler deploy",
+    "upload": "npm run build && wrangler preview",
     "cf-typegen": "wrangler types --env-interface CloudflareEnv worker-configuration.d.ts",
     "adages:upload": "node scripts/upload-adage-image.mjs",
     "spotify:refresh-token": "node scripts/get-spotify-refresh-token.mjs",
@@ -32,17 +32,17 @@
     "cuelume": "^0.2.10",
     "iso-3166-2": "^1.0.0",
     "motion": "^12.42.2",
-    "react": "^19.0.0",
-    "react-dom": "^19.0.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "tailwind-merge": "^3.3.1"
   },
   "devDependencies": {
-    "@cloudflare/vite-plugin": "^1.60.0",
+    "@cloudflare/vite-plugin": "^1.72.1",
     "@interfere/landmines": "^0.1.1",
     "@tailwindcss/vite": "^4.3.3",
     "@types/node": "^20",
-    "@types/react": "^19",
-    "@types/react-dom": "^19",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.1.1",
     "gray-matter": "^4.0.3",
     "husky": "^9.1.7",
@@ -54,7 +54,7 @@
     "typescript": "^7.0.2",
     "ultracite": "^8.3.2",
     "vite": "^8.3.1",
-    "wrangler": "^4.59.2"
+    "wrangler": "^4.172.1"
   },
   "engines": {
     "node": ">=22.18.0"

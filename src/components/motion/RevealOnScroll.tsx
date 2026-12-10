@@ -2,6 +2,7 @@ import { motion, useInView, useReducedMotion } from "motion/react";
 import { useRef } from "react";
 
 import { usePageEnterReady } from "@/components/motion/PageEnterProvider";
+import { useAnimatingLayer } from "@/components/motion/use-animating-layer";
 import { getVariantTransition, variants } from "@/lib/motion";
 import type { VariantName } from "@/lib/motion";
 
@@ -24,6 +25,7 @@ export function RevealOnScroll({
   const ref = useRef(null);
   const isInView = useInView(ref, { once: true, amount: 0.15 });
   const reducedMotion = useReducedMotion() === true;
+  const animatingLayer = useAnimatingLayer();
   const pageReady = usePageEnterReady();
   const Component = motion[as];
   const v = variants[variant];
@@ -39,6 +41,7 @@ export function RevealOnScroll({
       animate={shouldReveal ? v.animate : v.initial}
       transition={transition}
       className={className}
+      {...animatingLayer}
     >
       {children}
     </Component>
