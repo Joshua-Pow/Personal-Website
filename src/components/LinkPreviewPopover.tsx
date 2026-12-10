@@ -47,7 +47,6 @@ export function LinkPreviewPopover({
             whileTap={{ scale: 0.98 }}
             transition={{ duration: durations.fast }}
             className={className}
-            data-cuelume-hover="select"
             data-cuelume-tap
           />
         }

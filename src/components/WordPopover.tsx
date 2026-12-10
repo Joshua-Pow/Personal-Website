@@ -22,16 +22,14 @@ export function WordPopover({ term, definition }: WordPopoverProps) {
     <Popover.Root
       open={open}
       onOpenChange={(next) => {
-        if (next && !open) {
-          play("open");
+        if (next !== open) {
+          play(next ? "open" : "close", { emphasis: "subtle" });
         }
 
         setOpen(next);
       }}
     >
-      <Popover.Trigger className={wordTrigger} data-cuelume-tap>
-        {term}
-      </Popover.Trigger>
+      <Popover.Trigger className={wordTrigger}>{term}</Popover.Trigger>
       <AnimatePresence>
         {open && (
           <Popover.Portal keepMounted>

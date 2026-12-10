@@ -46,10 +46,9 @@ export function MotionLink({
 
   const mergedClassName = cn(accent && interactiveLink(), className);
 
-  const sfxAttrs = {
-    "data-cuelume-hover": "select",
-    "data-cuelume-tap": true,
-  } as const;
+  const sfxAttrs = isInternalPath(href)
+    ? ({ "data-cuelume-navigate": true } as const)
+    : ({ "data-cuelume-tap": true } as const);
 
   const motionProps = {
     whileTap: { scale: 0.98 },
