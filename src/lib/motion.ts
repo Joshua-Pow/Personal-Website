@@ -5,40 +5,38 @@ import type { TargetAndTransition, Transition } from "motion/react";
  * cubic-bezier(0.165, 0.84, 0.44, 1)
  */
 export const easeOut = [0.165, 0.84, 0.44, 1] as const;
-export const easeIn = [0.4, 0, 1, 1] as const;
 
 /** Durations in seconds. */
 export const durations = {
   fast: 0.15,
   ui: 0.2,
-  /** Page text enter (Danny Williams about-page: 700ms). */
-  reveal: 0.7,
-  page: 0.7,
+  reveal: 0.5,
+  page: 0.5,
   nameLetter: 0.28,
   nameFade: 0.35,
-  pageTitle: 0.7,
+  pageTitle: 0.5,
   sharedElement: 0.5,
   previewMorph: 0.28,
 } as const;
 
-/** Stagger between enter items (ms). About-page body uses ~100ms. */
-export const textRevealStaggerMs = 100;
+/** Stagger between enter items (ms). */
+export const textRevealStaggerMs = 60;
 
 /** Delay before the first home intro line (ms). */
-export const textRevealBaseDelay = 200;
+export const textRevealBaseDelay = 120;
 
 /** Choreography delays in milliseconds. */
 export const enterDelays = {
   title: 80,
-  intro: 180,
-  content: 280,
-  secondary: 900,
-  tertiary: 1050,
+  intro: 140,
+  content: 200,
+  secondary: 500,
+  tertiary: 600,
 } as const;
 
 export const nameLetterStagger = 0.04;
 
-const ENTER_BLUR = "blur(6px)" as const;
+const ENTER_BLUR = "blur(4px)" as const;
 
 export const popupHidden = {
   opacity: 0,
@@ -57,7 +55,7 @@ interface MotionVariant {
   animate: TargetAndTransition;
 }
 
-/** Canonical text enter — blur 6px + y 8px over 700ms. */
+/** Canonical text enter — blur 4px + y 8px over 500ms. */
 export const fadeUp: MotionVariant = {
   initial: { opacity: 0, y: 8, filter: ENTER_BLUR },
   animate: { opacity: 1, y: 0, filter: "blur(0px)" },

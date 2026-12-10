@@ -1,5 +1,4 @@
 import { motion, useReducedMotion } from "motion/react";
-import { useState } from "react";
 
 import { usePageEnterReady } from "@/components/motion/PageEnterProvider";
 import { getTransition, getVariantTransition, variants } from "@/lib/motion";
@@ -41,8 +40,6 @@ export function Reveal({
       ? getVariantTransition(variant, delay, reducedMotion ?? false)
       : getTransition(duration, reducedMotion ?? false, delay);
 
-  const [promoting, setPromoting] = useState(false);
-
   return (
     <Component
       initial={reducedMotion ? false : v.initial}
@@ -50,17 +47,6 @@ export function Reveal({
       transition={transition}
       className={className}
       data-vt={dataVt}
-      onAnimationStart={() => {
-        if (!reducedMotion && ready) {
-          setPromoting(true);
-        }
-      }}
-      onAnimationComplete={() => {
-        setPromoting(false);
-      }}
-      style={{
-        willChange: promoting ? "opacity, transform" : "auto",
-      }}
     >
       {children}
     </Component>

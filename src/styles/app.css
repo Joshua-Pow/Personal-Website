@@ -63,11 +63,13 @@ html {
   background-color: var(--page-bg);
   background-image: var(--page-bg-gradient);
   background-attachment: fixed;
-  -webkit-tap-highlight-color: color-mix(
-    in oklch,
-    var(--color-accent-bright) 15%,
-    transparent
-  );
+  -webkit-tap-highlight-color: transparent;
+}
+
+button,
+[role="button"] {
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 body {

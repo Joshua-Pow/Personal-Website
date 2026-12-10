@@ -1,10 +1,10 @@
 import { Popover } from "@base-ui/react/popover";
+import { play } from "cuelume";
 import { AnimatePresence, useReducedMotion } from "motion/react";
 import { useState } from "react";
 
 import { PopoverSurface } from "@/components/motion/PopoverSurface";
 import { wordTrigger } from "@/lib/interactive";
-import { play } from "@/lib/sfx";
 
 interface WordPopoverProps {
   term: string;
@@ -22,16 +22,14 @@ export function WordPopover({ term, definition }: WordPopoverProps) {
     <Popover.Root
       open={open}
       onOpenChange={(next) => {
-        if (next && !open) {
-          play("bloom");
+        if (next !== open) {
+          play(next ? "open" : "close", { emphasis: "subtle" });
         }
 
         setOpen(next);
       }}
     >
-      <Popover.Trigger className={wordTrigger} data-sfx-press data-sfx-release>
-        {term}
-      </Popover.Trigger>
+      <Popover.Trigger className={wordTrigger}>{term}</Popover.Trigger>
       <AnimatePresence>
         {open && (
           <Popover.Portal keepMounted>

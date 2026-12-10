@@ -1,5 +1,5 @@
 import { motion, useReducedMotion } from "motion/react";
-import { isValidElement, useState } from "react";
+import { isValidElement } from "react";
 import type { ReactElement, ReactNode } from "react";
 
 import { usePageEnterReady } from "@/components/motion/PageEnterProvider";
@@ -45,7 +45,6 @@ function StaggerItem({
   delay: number;
   ready: boolean;
 }) {
-  const [promoting, setPromoting] = useState(false);
   const transition = getTransition(durations.reveal, false, delay);
 
   return (
@@ -53,15 +52,6 @@ function StaggerItem({
       initial={fadeUp.initial}
       animate={ready ? fadeUp.animate : fadeUp.initial}
       transition={transition}
-      onAnimationStart={() => {
-        if (ready) {
-          setPromoting(true);
-        }
-      }}
-      onAnimationComplete={() => {
-        setPromoting(false);
-      }}
-      style={{ willChange: promoting ? "opacity, transform" : "auto" }}
     >
       {child}
     </motion.div>

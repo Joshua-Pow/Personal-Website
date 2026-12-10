@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import { play } from "cuelume";
 import type { CSSProperties } from "react";
 
 import { durations, nameLetterStagger } from "@/lib/motion";
@@ -10,6 +11,20 @@ const displayLetters = DISPLAY_NAME.split("");
 const hoverLetters = HOVER_NAME.split("");
 const letterDurationMs = durations.nameLetter * 1000;
 const letterStaggerMs = nameLetterStagger * 1000;
+
+const NAME_HOVER_COOLDOWN_MS = 1200;
+let lastNameHoverAt = 0;
+
+function playNameHover() {
+  const now = performance.now();
+
+  if (now - lastNameHoverAt < NAME_HOVER_COOLDOWN_MS) {
+    return;
+  }
+
+  lastNameHoverAt = now;
+  play("success", { emphasis: "subtle" });
+}
 
 function letterDelays(index: number, count: number) {
   return {
@@ -82,7 +97,11 @@ function HeaderName() {
       <span
         className="vt-pow group relative inline-block overflow-hidden font-medium whitespace-nowrap"
         style={{ color: NAME_COLORS.header }}
-        data-sfx-hover="sparkle"
+        onPointerEnter={(event) => {
+          if (event.pointerType === "mouse") {
+            playNameHover();
+          }
+        }}
       >
         <LetterScrollName />
       </span>
@@ -95,9 +114,9 @@ function BackLinkName({ color }: { color?: string }) {
     <Link
       to="/"
       className="inline-block rounded-sm"
-      data-sfx-hover="tick"
-      data-sfx-press
-      data-sfx-release
+      onClick={() => {
+        play("navigate", { direction: "back" });
+      }}
     >
       <PowNameLabel color={color ?? NAME_COLORS.backLink} />
     </Link>

@@ -13,9 +13,7 @@ const tapLinkClassName = cn(
 );
 
 const navSfxProps = {
-  "data-sfx-hover": "tick",
-  "data-sfx-press": true,
-  "data-sfx-release": true,
+  "data-cuelume-navigate": true,
 } as const;
 
 export function HomeIntro() {
