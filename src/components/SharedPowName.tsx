@@ -95,7 +95,7 @@ function HeaderName() {
     <>
       <span className="sr-only">{DISPLAY_NAME}</span>
       <span
-        className="vt-pow group relative inline-block overflow-hidden font-medium whitespace-nowrap"
+        className="vt-pow group relative inline-block overflow-hidden font-medium whitespace-nowrap [contain:paint] [clip-path:inset(0)]"
         style={{ color: NAME_COLORS.header }}
         onPointerEnter={(event) => {
           if (event.pointerType === "mouse") {
